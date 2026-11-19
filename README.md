@@ -40,6 +40,17 @@ The pack command uses `gnome-extensions` and creates
 `dist/dockfold@natnaelmekuriaw.github.io.shell-extension.zip`. Test development
 builds in an isolated GNOME session.
 
+Run the temporary slot test on GNOME Shell 50 with Ubuntu Dock 105 installed:
+
+```sh
+bash tests/dock-slot/run.sh
+```
+
+The test starts a headless session with a private D-Bus and in-memory settings.
+It checks that an appended slot is allocated, survives dock refreshes, and is
+removed cleanly while the stock icons and favorites retain their order. The
+test extension is separate from the DockFold package.
+
 ### License
 
 GNU General Public License v2.0 or later (GPL-2.0-or-later).
