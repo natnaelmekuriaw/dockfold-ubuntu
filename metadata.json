@@ -1,0 +1,7 @@
+{
+  "name": "DockFold",
+  "description": "Application grouping for Ubuntu Dock",
+  "uuid": "dockfold@natnaelmekuriaw.github.io",
+  "shell-version": ["50"],
+  "url": "https://github.com/natnaelmekuriaw/dockfold-ubuntu"
+}

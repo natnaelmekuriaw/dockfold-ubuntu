@@ -24,6 +24,22 @@ Organize your favorite applications into compact groups with 2×2 icon previews,
 
 TypeScript · GJS · GNOME Shell · GSettings
 
+### Development
+
+The first target is Ubuntu 26.04 LTS with GNOME Shell 50 and Ubuntu Dock 105.
+The foundation loads in GNOME Shell but does not yet add group icons.
+See [Architecture](ARCHITECTURE.md) for the integration plan.
+
+```sh
+npm ci
+npm run check
+npm run pack:extension
+```
+
+The pack command uses `gnome-extensions` and creates
+`dist/dockfold@natnaelmekuriaw.github.io.shell-extension.zip`. Test development
+builds in an isolated GNOME session.
+
 ### License
 
 GNU General Public License v2.0 or later (GPL-2.0-or-later).

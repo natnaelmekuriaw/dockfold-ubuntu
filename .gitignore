@@ -1,2 +1,5 @@
 # md files
 PROJECT_BRIEF.md
+
+/dist/
+/node_modules/
