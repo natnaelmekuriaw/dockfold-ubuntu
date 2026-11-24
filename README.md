@@ -27,8 +27,11 @@ TypeScript · GJS · GNOME Shell · GSettings
 ### Development
 
 The first target is Ubuntu 26.04 LTS with GNOME Shell 50 and Ubuntu Dock 105.
-The foundation loads in GNOME Shell but does not yet add group icons.
-See [Architecture](ARCHITECTURE.md) for the integration plan.
+The development preview shows Postman and IntelliJ IDEA Community as one
+**Development** group when both Snap apps are pinned on the primary dock.
+Click the group to launch or focus either app. Disabling DockFold restores
+the individual icons in their original order. See [Architecture](ARCHITECTURE.md)
+for the integration plan.
 
 ```sh
 npm ci
