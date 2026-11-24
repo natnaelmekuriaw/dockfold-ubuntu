@@ -6,7 +6,7 @@
   "scripts": {
     "check": "tsc --noEmit",
     "build": "tsc && cp metadata.json dist/",
-    "pack:extension": "npm run build && gnome-extensions pack --force --out-dir=dist dist"
+    "pack:extension": "npm run build && gnome-extensions pack --force --out-dir=dist --extra-source=group-view.js --extra-source=ubuntu-dock.js dist"
   },
   "devDependencies": {
     "@girs/gnome-shell": "50.0.4",
