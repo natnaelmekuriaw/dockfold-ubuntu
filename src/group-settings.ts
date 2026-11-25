@@ -56,6 +56,14 @@ export class GroupSettings {
         return remaining.length !== groups.length && this.#write(remaining);
     }
 
+    connectChanged(callback: () => void): number {
+        return this.settings.connect(`changed::${GROUPS_KEY}`, callback);
+    }
+
+    disconnect(signalId: number): void {
+        this.settings.disconnect(signalId);
+    }
+
     #readStored(): StoredGroup[] {
         return this.settings.get_value(GROUPS_KEY).deep_unpack<StoredGroup[]>();
     }
