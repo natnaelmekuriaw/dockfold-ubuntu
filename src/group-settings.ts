@@ -1,4 +1,5 @@
 import type Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 
 export interface AppGroup {
     id: string;
@@ -8,6 +9,7 @@ export interface AppGroup {
 
 type StoredGroup = [id: string, name: string, appIds: string[]];
 const GROUPS_KEY = 'groups';
+const GROUPS_TYPE = 'a(ssas)';
 
 function uniqueAppIds(appIds: readonly string[]): string[] {
     return [...new Set(appIds.filter(id => id.trim()))];
@@ -37,7 +39,22 @@ export class GroupSettings {
         return groups;
     }
 
+    add(name: string, appIds: readonly string[]): boolean {
+        const label = name.trim();
+        const members = uniqueAppIds(appIds);
+        if (!label || members.length < 2 || this.read().some(group => group.appIds.some(id => members.includes(id))))
+            return false;
+
+        const groups = this.#readStored();
+        groups.push([GLib.uuid_string_random(), label, members]);
+        return this.#write(groups);
+    }
+
     #readStored(): StoredGroup[] {
         return this.settings.get_value(GROUPS_KEY).deep_unpack<StoredGroup[]>();
+    }
+
+    #write(groups: StoredGroup[]): boolean {
+        return this.settings.set_value(GROUPS_KEY, new GLib.Variant(GROUPS_TYPE, groups));
     }
 }
