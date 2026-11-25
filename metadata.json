@@ -2,6 +2,7 @@
   "name": "DockFold",
   "description": "Application grouping for Ubuntu Dock",
   "uuid": "dockfold@natnaelmekuriaw.github.io",
+  "settings-schema": "org.gnome.shell.extensions.dockfold",
   "shell-version": ["50"],
   "url": "https://github.com/natnaelmekuriaw/dockfold-ubuntu"
 }
