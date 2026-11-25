@@ -5,11 +5,6 @@ import { PopupAnimation } from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
-export interface AppGroup {
-    name: string;
-    appIds: readonly string[];
-}
-
 export class GroupView {
     #button: St.Button | null;
     readonly #preview: St.Bin;
