@@ -4,6 +4,7 @@ import St from 'gi://St';
 import { getAppFavorites } from 'resource:///org/gnome/shell/ui/appFavorites.js';
 import { DashItemContainer } from 'resource:///org/gnome/shell/ui/dash.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import { PopupMenuManager } from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import { type AppGroup, GroupView } from './group-view.js';
 
 const DOCK_UUID = 'ubuntu-dock@ubuntu.com';
@@ -41,6 +42,7 @@ class GroupSlot {
     readonly #dash: DockDash;
     readonly #group: AppGroup;
     readonly #favorites = getAppFavorites();
+    readonly #menuManager: PopupMenuManager;
     readonly #disconnect: (() => void)[] = [];
     #active: ActiveGroup | null = null;
     #syncSource = 0;
@@ -50,6 +52,7 @@ class GroupSlot {
     constructor(dash: DockDash, group: AppGroup) {
         this.#dash = dash;
         this.#group = group;
+        this.#menuManager = new PopupMenuManager(dash);
 
         const sync = () => this.#queueSync();
         const box = dash._box;
@@ -116,7 +119,7 @@ class GroupSlot {
 
         this.#removeGroup();
         const apps = appIds.map(id => anchor.child.app.get_id() === id ? anchor.child.app : member.child.app);
-        const view = new GroupView(anchor, name, apps, this.#dash._position, open => {
+        const view = new GroupView(anchor, name, apps, this.#dash._position, this.#menuManager, open => {
             this.#dash.emit(open ? 'menu-opened' : 'menu-closed');
         });
         this.#active = {

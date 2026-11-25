@@ -17,7 +17,8 @@ export class GroupView {
 
     constructor(
         anchor: Clutter.Actor, name: string, apps: readonly Shell.App[],
-        side: St.Side, onMenuStateChanged: (open: boolean) => void,
+        side: St.Side, menuManager: PopupMenu.PopupMenuManager,
+        onMenuStateChanged: (open: boolean) => void,
     ) {
         this.#apps = apps.slice(0, 4);
         this.#preview = new St.Bin({ style_class: 'overview-icon' });
@@ -50,7 +51,6 @@ export class GroupView {
         });
         menu.actor.hide();
         Main.layoutManager.addTopChrome(menu.actor);
-        const menuManager = new PopupMenu.PopupMenuManager(button);
         menuManager.addMenu(menu);
         button.connect('clicked', () => menu.toggle());
         button.connect('destroy', () => {
