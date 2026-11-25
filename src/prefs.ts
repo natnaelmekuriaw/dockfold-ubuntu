@@ -49,6 +49,12 @@ export default class DockFoldPreferences extends ExtensionPreferences {
             for (const group of groups) {
                 const apps = group.appIds.map(id => GioUnix.DesktopAppInfo.new(id)?.get_name() ?? id);
                 const row = new Adw.ActionRow({ title: group.name, subtitle: apps.join(', '), use_markup: false });
+                const ungroup = new Gtk.Button({ label: 'Ungroup', valign: Gtk.Align.CENTER });
+                ungroup.connect('clicked', () => {
+                    if (!settings.remove(group.id))
+                        window.add_toast(new Adw.Toast({ title: 'Could not remove the group' }));
+                });
+                row.add_suffix(ungroup);
                 saved.add(row);
                 savedRows.push(row);
             }
