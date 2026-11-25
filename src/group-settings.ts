@@ -50,6 +50,12 @@ export class GroupSettings {
         return this.#write(groups);
     }
 
+    remove(id: string): boolean {
+        const groups = this.#readStored();
+        const remaining = groups.filter(group => group[0] !== id);
+        return remaining.length !== groups.length && this.#write(remaining);
+    }
+
     #readStored(): StoredGroup[] {
         return this.settings.get_value(GROUPS_KEY).deep_unpack<StoredGroup[]>();
     }
