@@ -154,7 +154,10 @@ class GroupSlot {
         const originalVisibility = items.map(item => item === anchor ? item.child.visible : item.visible);
         const view = new GroupView(
             anchor, group.name, items.map(item => item.child.app), this.#dash._position, this.#menuManager,
-            open => this.#onMenuStateChanged(open),
+            open => this.#onMenuStateChanged(open), () => {
+                if (!this.#settings.remove(group.id))
+                    Main.notify('DockFold', 'Could not remove the saved group.');
+            },
         );
         this.#active.set(group.id, { ...placement, originalVisibility, view });
         view.setIconSize(this.#dash.iconSize);

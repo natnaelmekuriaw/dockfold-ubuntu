@@ -13,7 +13,7 @@ export class GroupView {
     constructor(
         anchor: Clutter.Actor, name: string, apps: readonly Shell.App[],
         side: St.Side, menuManager: PopupMenu.PopupMenuManager,
-        onMenuStateChanged: (open: boolean) => void,
+        onMenuStateChanged: (open: boolean) => void, onUngroup: () => void,
     ) {
         this.#apps = apps.slice(0, 4);
         this.#preview = new St.Bin({ style_class: 'overview-icon' });
@@ -38,6 +38,8 @@ export class GroupView {
                 Main.overview.hide();
             }, app.get_icon());
         }
+        menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        menu.addAction('Ungroup', onUngroup);
         menu.connect('open-state-changed', (_menu, open) => {
             // Allocate while the source is still mounted, even if the dock refreshes this frame.
             if (open)
