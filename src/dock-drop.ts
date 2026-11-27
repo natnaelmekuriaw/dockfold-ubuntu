@@ -8,6 +8,8 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { isGroupDropCenter } from './drop-zone.js';
 import type { GroupSettings } from './group-settings.js';
 
+const TARGET_STYLE = 'dockfold-drop-target';
+
 interface DockIcon extends St.Widget {
     readonly app: Shell.App;
 }
@@ -38,10 +40,23 @@ function installMethod<K extends 'handleDragOver' | 'acceptDrop'>(
     };
 }
 
+function untilDestroyed(actor: Clutter.Actor, undo: () => void): () => void {
+    let destroyed = false;
+    const signal = actor.connect('destroy', () => { destroyed = true; });
+    return () => {
+        if (destroyed)
+            return;
+        actor.disconnect(signal);
+        undo();
+    };
+}
+
 export class DockGroupDrop {
     readonly #favorites = getAppFavorites();
     readonly #restore: (() => void)[];
     #active = false;
+    #highlighted: DockIcon | null = null;
+    #undoHighlight: (() => void) | null = null;
 
     constructor(private readonly dock: DockDropHost, private readonly settings: GroupSettings) {
         const nativeMotion = dock.handleDragOver.bind(dock);
@@ -50,11 +65,13 @@ export class DockGroupDrop {
             installMethod(dock, 'handleDragOver', (...args) => {
                 const [source, , x, y] = args;
                 const pair = this.#getPair(source, x, y);
+                this.#setFeedback(pair?.target ?? null);
                 return pair ? DND.DragMotionResult.COPY_DROP : nativeMotion(...args);
             }),
             installMethod(dock, 'acceptDrop', (...args) => {
                 const [source, , x, y] = args;
                 const pair = this.#getPair(source, x, y);
+                this.#setFeedback(null);
                 if (!pair)
                     return nativeDrop(...args);
 
@@ -77,6 +94,7 @@ export class DockGroupDrop {
         if (!this.#active)
             return;
         this.#active = false;
+        this.#setFeedback(null);
     }
 
     destroy(): void {
@@ -106,5 +124,17 @@ export class DockGroupDrop {
             return null;
 
         return { target, dragged };
+    }
+
+    #setFeedback(target: DockIcon | null): void {
+        if (target !== this.#highlighted) {
+            this.#undoHighlight?.();
+            this.#undoHighlight = null;
+            this.#highlighted = target;
+            if (target) {
+                target.add_style_class_name(TARGET_STYLE);
+                this.#undoHighlight = untilDestroyed(target, () => target.remove_style_class_name(TARGET_STYLE));
+            }
+        }
     }
 }
