@@ -150,9 +150,15 @@ export default class DockDragTest extends Extension {
             const placeholder = await until(() => dash._dragPlaceholder?.mapped && dash._dragPlaceholder,
                 'the icon edge did not produce the native reorder placeholder');
             await delay(230);
+            const nativeOpacity = placeholder.child.opacity;
+            pointer.move(...point(icon(targetId)));
+            await until(highlighted, 'a drag did not switch from reorder to grouping');
+            assert(dash._dragPlaceholder === placeholder && placeholder.child.opacity === 0,
+                'switching to grouping did not hide the native cue without moving its slot');
             pointer.move(...point(placeholder));
-            await delay(90);
-            assert(!highlighted(), 'gap drop wrongly highlighted a group');
+            await until(() => !highlighted(), 'the group cue did not clear on return to the gap');
+            assert(dash._dragPlaceholder?.child.opacity === nativeOpacity,
+                'the native reorder cue did not return');
         } finally {
             pointer.release();
         }
