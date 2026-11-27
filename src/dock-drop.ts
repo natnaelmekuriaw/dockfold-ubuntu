@@ -32,3 +32,21 @@ function installMethod<K extends 'handleDragOver' | 'acceptDrop'>(
             delete (dock as Partial<DockDropHost>)[key];
     };
 }
+
+export class DockGroupDrop {
+    readonly #restore: (() => void)[];
+
+    constructor(dock: DockDropHost) {
+        const nativeMotion = dock.handleDragOver.bind(dock);
+        const nativeDrop = dock.acceptDrop.bind(dock);
+        this.#restore = [
+            installMethod(dock, 'handleDragOver', (...args) => nativeMotion(...args)),
+            installMethod(dock, 'acceptDrop', (...args) => nativeDrop(...args)),
+        ];
+    }
+
+    destroy(): void {
+        for (const restore of this.#restore)
+            restore();
+    }
+}
