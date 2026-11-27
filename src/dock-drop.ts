@@ -54,6 +54,7 @@ function untilDestroyed(actor: Clutter.Actor, undo: () => void): () => void {
 export class DockGroupDrop {
     readonly #favorites = getAppFavorites();
     readonly #restore: (() => void)[];
+    readonly #monitor: DND.DragMonitor;
     #active = false;
     #highlighted: DockIcon | null = null;
     #undoHighlight: (() => void) | null = null;
@@ -84,18 +85,25 @@ export class DockGroupDrop {
                 return true;
             }),
         ];
+        this.#monitor = { dragMotion: event => {
+            if (!event.targetActor || !dock._box.contains(event.targetActor))
+                this.#setFeedback(null);
+            return DND.DragMotionResult.CONTINUE;
+        } };
     }
 
     start(): void {
         if (this.#active)
             return;
         this.#active = true;
+        DND.addDragMonitor(this.#monitor);
     }
 
     end(): void {
         if (!this.#active)
             return;
         this.#active = false;
+        DND.removeDragMonitor(this.#monitor);
         this.#setFeedback(null);
     }
 
