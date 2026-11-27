@@ -87,6 +87,12 @@ class Pointer {
     }
 }
 
+function cancelDrag() {
+    const keyboard = virtualDevice(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+    keyboard.notify_keyval(GLib.get_monotonic_time(), Clutter.KEY_Escape, Clutter.KeyState.PRESSED);
+    keyboard.notify_keyval(GLib.get_monotonic_time(), Clutter.KEY_Escape, Clutter.KeyState.RELEASED);
+}
+
 export default class DockDragTest extends Extension {
     enable() {
         this.run().then(
@@ -144,6 +150,20 @@ export default class DockDragTest extends Extension {
 
         groups.set_value('groups', new GLib.Variant('a(ssas)', []));
         await until(() => FAVORITES.every(id => icon(id)?.mapped), 'stock icons did not return');
+        await pointer.begin(icon(fromId));
+        try {
+            pointer.move(...point(icon(targetId)));
+            await until(highlighted, 'the cancel test did not enter a group target');
+            cancelDrag();
+            await until(() => !highlighted(), 'cancelling a drag left a group highlight');
+        } finally {
+            pointer.release();
+        }
+        equal(stored(), [], 'cancelled drag created a group');
+        equal(desktop.get_strv('favorite-apps'), FAVORITES, 'cancelled drag moved favorites');
+        console.log('Drag test: Escape cancelled a center drag without saving or reordering');
+        await delay(300);
+
         await pointer.begin(icon(fromId));
         try {
             pointer.move(...point(icon(FAVORITES[3]), 0.1));
