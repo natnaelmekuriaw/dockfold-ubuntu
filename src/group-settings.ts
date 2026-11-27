@@ -41,7 +41,7 @@ export class GroupSettings {
 
     canAdd(appIds: readonly string[]): boolean {
         const members = uniqueAppIds(appIds);
-        return members.length >= 2 &&
+        return this.settings.is_writable(GROUPS_KEY) && members.length >= 2 &&
             !this.read().some(group => group.appIds.some(id => members.includes(id)));
     }
 
