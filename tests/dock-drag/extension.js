@@ -69,10 +69,14 @@ class Pointer {
         });
         try {
             this.move(x, y);
+            await until(() => {
+                const picked = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y);
+                return picked && source.contains(picked);
+            }, 'the pointer source could not be picked');
             await delay(80);
             this.button(Clutter.ButtonState.PRESSED);
             await delay(60);
-            this.move(x + (horizontal ? 12 : 0), y + (horizontal ? 0 : 12));
+            this.move(x + (horizontal ? 32 : 0), y + (horizontal ? 0 : 32));
             await until(() => started, 'the pointer did not begin a native dock drag');
         } catch (error) {
             this.release();
@@ -114,6 +118,7 @@ export default class DockDragTest extends Extension {
         const dockSettings = new Gio.Settings({ schema_id: 'org.gnome.shell.extensions.dash-to-dock' });
         const horizontal = GLib.getenv('DOCKFOLD_TEST_SIDE') === 'bottom';
         dockSettings.set_enum('dock-position', horizontal ? St.Side.BOTTOM : St.Side.LEFT);
+        dockSettings.set_boolean('dock-fixed', true);
         dockSettings.set_boolean('show-trash', false);
         dockSettings.set_boolean('show-mounts', false);
         desktop.set_strv('favorite-apps', FAVORITES);
