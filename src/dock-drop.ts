@@ -4,6 +4,7 @@ import type Shell from 'gi://Shell';
 import type St from 'gi://St';
 import { getAppFavorites } from 'resource:///org/gnome/shell/ui/appFavorites.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { isGroupDropCenter } from './drop-zone.js';
 import type { GroupSettings } from './group-settings.js';
 
@@ -51,7 +52,18 @@ export class DockGroupDrop {
                 const pair = this.#getPair(source, x, y);
                 return pair ? DND.DragMotionResult.COPY_DROP : nativeMotion(...args);
             }),
-            installMethod(dock, 'acceptDrop', (...args) => nativeDrop(...args)),
+            installMethod(dock, 'acceptDrop', (...args) => {
+                const [source, , x, y] = args;
+                const pair = this.#getPair(source, x, y);
+                if (!pair)
+                    return nativeDrop(...args);
+
+                const { target, dragged } = pair;
+                const name = `${target.app.get_name()} + ${dragged.app.get_name()}`;
+                if (!this.settings.add(name, [target.app.get_id(), dragged.app.get_id()]))
+                    Main.notify('DockFold', 'Could not save the new group.');
+                return true;
+            }),
         ];
     }
 
