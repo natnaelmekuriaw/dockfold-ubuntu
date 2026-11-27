@@ -142,6 +142,26 @@ export default class DockDragTest extends Extension {
             item.get_children().some(actor => actor.name === 'dockfold-group')), 'group slot did not appear');
         console.log('Drag test: center drop saved a group without changing favorites');
 
+        groups.set_value('groups', new GLib.Variant('a(ssas)', []));
+        await until(() => FAVORITES.every(id => icon(id)?.mapped), 'stock icons did not return');
+        await pointer.begin(icon(fromId));
+        try {
+            pointer.move(...point(icon(FAVORITES[3]), 0.1));
+            const placeholder = await until(() => dash._dragPlaceholder?.mapped && dash._dragPlaceholder,
+                'the icon edge did not produce the native reorder placeholder');
+            await delay(230);
+            pointer.move(...point(placeholder));
+            await delay(90);
+            assert(!highlighted(), 'gap drop wrongly highlighted a group');
+        } finally {
+            pointer.release();
+        }
+        await until(() => desktop.get_strv('favorite-apps')[0] !== fromId, 'the native gap drop did not reorder');
+        equal(desktop.get_strv('favorite-apps'), [...FAVORITES.slice(1, 3), fromId, ...FAVORITES.slice(3)],
+            'native favorite order after gap drop');
+        equal(stored(), [], 'gap drop created a group');
+        console.log('Drag test: gap drop reordered favorites without creating a group');
+
         manager.disableExtension(DOCKFOLD);
         assert(dash.handleDragOver === nativeMotion && dash.acceptDrop === nativeDrop, 'native handlers were not restored');
         manager.disableExtension(DOCK);
