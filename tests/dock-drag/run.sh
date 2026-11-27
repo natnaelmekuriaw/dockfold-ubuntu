@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+fixture=$(cd -- "$(dirname -- "$0")" && pwd)
+package=${1:?Pass the DockFold extension bundle}
+test_dir=$(mktemp -d /tmp/dockfold-drag.XXXXXXXX)
+uuid=dockfold@natnaelmekuriaw.github.io
+probe=dockfold-drag-test@local
+extensions="$test_dir/data/gnome-shell/extensions"
+mkdir -m 700 "$test_dir/runtime"
+mkdir -p "$extensions/$uuid" "$extensions/$probe" "$test_dir/config" "$test_dir/cache"
+unzip -q "$package" -d "$extensions/$uuid"
+glib-compile-schemas --strict "$extensions/$uuid/schemas"
+cp "$fixture/metadata.json" "$fixture/extension.js" "$extensions/$probe/"
+ulimit -c 0
+printf 'Drag test logs: %s\n' "$test_dir"
+
+if ! env -u DISPLAY -u WAYLAND_DISPLAY -u WAYLAND_SOCKET -u XDG_SESSION_ID \
+    XDG_RUNTIME_DIR="$test_dir/runtime" XDG_CONFIG_HOME="$test_dir/config" \
+    XDG_DATA_HOME="$test_dir/data" XDG_CACHE_HOME="$test_dir/cache" \
+    GSETTINGS_BACKEND=memory GIO_USE_VFS=local LC_ALL=C \
+    timeout 45s dbus-run-session -- bash -euo pipefail -s -- "$test_dir/shell.log" "$probe" \
+    2>"$test_dir/bus.log" <<'SESSION'
+shell_log=$1
+probe=$2
+gnome-shell --headless --wayland --no-x11 --virtual-monitor 1024x768 >"$shell_log" 2>&1 &
+shell_pid=$!
+trap 'kill "$shell_pid" 2>/dev/null || true; wait "$shell_pid" || true' EXIT
+gdbus wait --session --timeout 10 org.gnome.Shell
+for _ in {1..60}; do
+    grep -q 'GNOME Shell started at' "$shell_log" && break
+    sleep 0.1
+done
+gnome-extensions enable "$probe"
+for _ in {1..320}; do
+    if grep -q 'Drag test: passed' "$shell_log"; then
+        grep 'Drag test:' "$shell_log"
+        exit 0
+    fi
+    if grep -q 'Drag test: failed' "$shell_log"; then
+        grep -A 10 'Drag test: failed' "$shell_log" >&2
+        exit 1
+    fi
+    sleep 0.1
+done
+tail -n 35 "$shell_log" >&2
+exit 1
+SESSION
+then
+    tail -n 12 "$test_dir/bus.log" >&2
+    exit 1
+fi
