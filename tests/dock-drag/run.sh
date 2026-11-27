@@ -3,6 +3,11 @@ set -euo pipefail
 
 fixture=$(cd -- "$(dirname -- "$0")" && pwd)
 package=${1:?Pass the DockFold extension bundle}
+side=${2:-left}
+case "$side" in
+    left|bottom) ;;
+    *) printf 'Unsupported test position: %s\n' "$side" >&2; exit 2 ;;
+esac
 test_dir=$(mktemp -d /tmp/dockfold-drag.XXXXXXXX)
 uuid=dockfold@natnaelmekuriaw.github.io
 probe=dockfold-drag-test@local
@@ -18,7 +23,7 @@ printf 'Drag test logs: %s\n' "$test_dir"
 if ! env -u DISPLAY -u WAYLAND_DISPLAY -u WAYLAND_SOCKET -u XDG_SESSION_ID \
     XDG_RUNTIME_DIR="$test_dir/runtime" XDG_CONFIG_HOME="$test_dir/config" \
     XDG_DATA_HOME="$test_dir/data" XDG_CACHE_HOME="$test_dir/cache" \
-    GSETTINGS_BACKEND=memory GIO_USE_VFS=local LC_ALL=C \
+    GSETTINGS_BACKEND=memory GIO_USE_VFS=local LC_ALL=C DOCKFOLD_TEST_SIDE="$side" \
     timeout 45s dbus-run-session -- bash -euo pipefail -s -- "$test_dir/shell.log" "$probe" \
     2>"$test_dir/bus.log" <<'SESSION'
 shell_log=$1

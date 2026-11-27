@@ -40,10 +40,10 @@ async function until(check, message) {
     throw new Error(message);
 }
 
-function point(actor, fraction = 0.5) {
+function point(actor, horizontal, fraction = 0.5) {
     const [x, y] = actor.get_transformed_position();
     const [width, height] = actor.get_transformed_size();
-    return [x + width / 2, y + height * fraction];
+    return horizontal ? [x + width * fraction, y + height / 2] : [x + width / 2, y + height * fraction];
 }
 
 function virtualDevice(type) {
@@ -61,8 +61,8 @@ class Pointer {
         this.#device.notify_button(GLib.get_monotonic_time(), Clutter.BUTTON_PRIMARY, state);
     }
 
-    async begin(source) {
-        const [x, y] = point(source);
+    async begin(source, horizontal) {
+        const [x, y] = point(source, horizontal);
         let started = false;
         const signal = Main.overview.connect('item-drag-begin', (_overview, item) => {
             started = item === source;
@@ -72,7 +72,7 @@ class Pointer {
             await delay(80);
             this.button(Clutter.ButtonState.PRESSED);
             await delay(60);
-            this.move(x, y + 12);
+            this.move(x + (horizontal ? 12 : 0), y + (horizontal ? 0 : 12));
             await until(() => started, 'the pointer did not begin a native dock drag');
         } catch (error) {
             this.release();
@@ -112,14 +112,15 @@ export default class DockDragTest extends Extension {
         const groups = new Gio.Settings({ settings_schema: source.lookup(SCHEMA, false) });
         const desktop = new Gio.Settings({ schema_id: 'org.gnome.shell' });
         const dockSettings = new Gio.Settings({ schema_id: 'org.gnome.shell.extensions.dash-to-dock' });
-        dockSettings.set_enum('dock-position', St.Side.LEFT);
+        const horizontal = GLib.getenv('DOCKFOLD_TEST_SIDE') === 'bottom';
+        dockSettings.set_enum('dock-position', horizontal ? St.Side.BOTTOM : St.Side.LEFT);
         dockSettings.set_boolean('show-trash', false);
         dockSettings.set_boolean('show-mounts', false);
         desktop.set_strv('favorite-apps', FAVORITES);
         groups.set_value('groups', new GLib.Variant('a(ssas)', []));
         manager.enableExtension(DOCK);
         const dash = await until(() => dockManager?.mainDock?.dash, 'Ubuntu Dock did not load');
-        assert(!dash._isHorizontal, 'expected a vertical dock');
+        assert(dash._isHorizontal === horizontal, 'the dock did not use the requested orientation');
         const icon = id => dash.getAppIcons().find(icon => icon.app.get_id() === id);
         await until(() => FAVORITES.every(id => icon(id)?.mapped && icon(id)?.has_allocation()),
             'stock icons were not allocated');
@@ -133,9 +134,9 @@ export default class DockDragTest extends Extension {
         const targetId = FAVORITES[2];
         const stored = () => groups.get_value('groups').deep_unpack();
         const highlighted = () => dash.getAppIcons().some(icon => icon.has_style_class_name('dockfold-drop-target'));
-        await pointer.begin(icon(fromId));
+        await pointer.begin(icon(fromId), horizontal);
         try {
-            pointer.move(...point(icon(targetId)));
+            pointer.move(...point(icon(targetId), horizontal));
             await until(() => icon(targetId).has_style_class_name('dockfold-drop-target'),
                 'dragging onto the icon center did not show a group target');
         } finally {
@@ -150,9 +151,9 @@ export default class DockDragTest extends Extension {
 
         groups.set_value('groups', new GLib.Variant('a(ssas)', []));
         await until(() => FAVORITES.every(id => icon(id)?.mapped), 'stock icons did not return');
-        await pointer.begin(icon(fromId));
+        await pointer.begin(icon(fromId), horizontal);
         try {
-            pointer.move(...point(icon(targetId)));
+            pointer.move(...point(icon(targetId), horizontal));
             await until(highlighted, 'the cancel test did not enter a group target');
             cancelDrag();
             await until(() => !highlighted(), 'cancelling a drag left a group highlight');
@@ -164,18 +165,18 @@ export default class DockDragTest extends Extension {
         console.log('Drag test: Escape cancelled a center drag without saving or reordering');
         await delay(300);
 
-        await pointer.begin(icon(fromId));
+        await pointer.begin(icon(fromId), horizontal);
         try {
-            pointer.move(...point(icon(FAVORITES[3]), 0.1));
+            pointer.move(...point(icon(FAVORITES[3]), horizontal, 0.1));
             const placeholder = await until(() => dash._dragPlaceholder?.mapped && dash._dragPlaceholder,
                 'the icon edge did not produce the native reorder placeholder');
             await delay(230);
             const nativeOpacity = placeholder.child.opacity;
-            pointer.move(...point(icon(targetId)));
+            pointer.move(...point(icon(targetId), horizontal));
             await until(highlighted, 'a drag did not switch from reorder to grouping');
             assert(dash._dragPlaceholder === placeholder && placeholder.child.opacity === 0,
                 'switching to grouping did not hide the native cue without moving its slot');
-            pointer.move(...point(placeholder));
+            pointer.move(...point(placeholder, horizontal));
             await until(() => !highlighted(), 'the group cue did not clear on return to the gap');
             assert(dash._dragPlaceholder?.child.opacity === nativeOpacity,
                 'the native reorder cue did not return');
