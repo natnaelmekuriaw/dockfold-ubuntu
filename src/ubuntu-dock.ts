@@ -5,14 +5,14 @@ import { getAppFavorites } from 'resource:///org/gnome/shell/ui/appFavorites.js'
 import { DashItemContainer } from 'resource:///org/gnome/shell/ui/dash.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { PopupMenuManager } from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import { DockGroupDrop, type DockDropHost } from './dock-drop.js';
 import type { AppGroup, GroupSettings } from './group-settings.js';
 import { GroupView } from './group-view.js';
 
 const DOCK_UUID = 'ubuntu-dock@ubuntu.com';
 const DOCK_VERSION = 105;
 
-interface DockDash extends St.Widget {
-    readonly _box: St.BoxLayout;
+interface DockDash extends St.Widget, DockDropHost {
     readonly _position: St.Side;
     readonly iconSize: number;
 }
@@ -47,6 +47,7 @@ class GroupSlot {
     readonly #settings: GroupSettings;
     readonly #favorites = getAppFavorites();
     readonly #menuManager: PopupMenuManager;
+    readonly #groupDrop: DockGroupDrop;
     readonly #disconnect: (() => void)[] = [];
     readonly #active = new Map<string, ActiveGroup>();
     #openMenus = 0;
@@ -58,6 +59,7 @@ class GroupSlot {
         this.#dash = dash;
         this.#settings = settings;
         this.#menuManager = new PopupMenuManager(dash);
+        this.#groupDrop = new DockGroupDrop(dash, settings);
 
         const sync = () => this.#queueSync();
         const box = dash._box;
@@ -73,8 +75,10 @@ class GroupSlot {
         const dragBegin = Main.overview.connect('item-drag-begin', () => {
             this.#dragging = true;
             this.#removeAllGroups();
+            this.#groupDrop.start();
         });
         const endDrag = () => {
+            this.#groupDrop.end();
             this.#dragging = false;
             this.#queueSync();
         };
@@ -202,6 +206,7 @@ class GroupSlot {
         if (this.#destroyed)
             return;
         this.#destroyed = true;
+        this.#groupDrop.destroy();
         if (this.#syncSource)
             GLib.source_remove(this.#syncSource);
         for (const disconnect of this.#disconnect.splice(0))
