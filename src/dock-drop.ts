@@ -57,6 +57,8 @@ export class DockGroupDrop {
     #active = false;
     #highlighted: DockIcon | null = null;
     #undoHighlight: (() => void) | null = null;
+    #hiddenPlaceholder: Clutter.Actor | null = null;
+    #undoPlaceholder: (() => void) | null = null;
 
     constructor(private readonly dock: DockDropHost, private readonly settings: GroupSettings) {
         const nativeMotion = dock.handleDragOver.bind(dock);
@@ -134,6 +136,19 @@ export class DockGroupDrop {
             if (target) {
                 target.add_style_class_name(TARGET_STYLE);
                 this.#undoHighlight = untilDestroyed(target, () => target.remove_style_class_name(TARGET_STYLE));
+            }
+        }
+
+        // Keep the placeholder's allocation stable while switching to the group cue.
+        const placeholder = target ? this.dock._dragPlaceholder?.child ?? null : null;
+        if (placeholder !== this.#hiddenPlaceholder) {
+            this.#undoPlaceholder?.();
+            this.#undoPlaceholder = null;
+            this.#hiddenPlaceholder = placeholder;
+            if (placeholder) {
+                const previous = placeholder.opacity;
+                placeholder.opacity = 0;
+                this.#undoPlaceholder = untilDestroyed(placeholder, () => { placeholder.opacity = previous; });
             }
         }
     }
