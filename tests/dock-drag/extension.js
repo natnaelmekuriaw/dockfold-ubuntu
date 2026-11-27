@@ -1,3 +1,4 @@
+import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
@@ -17,6 +18,11 @@ function assert(condition, message) {
     return condition;
 }
 
+function equal(actual, expected, message) {
+    assert(JSON.stringify(actual) === JSON.stringify(expected),
+        `${message}: got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
+}
+
 function delay(milliseconds) {
     return new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, milliseconds, () => {
         resolve();
@@ -32,6 +38,53 @@ async function until(check, message) {
         await delay(50);
     }
     throw new Error(message);
+}
+
+function point(actor, fraction = 0.5) {
+    const [x, y] = actor.get_transformed_position();
+    const [width, height] = actor.get_transformed_size();
+    return [x + width / 2, y + height * fraction];
+}
+
+function virtualDevice(type) {
+    return global.stage.get_context().get_backend().get_default_seat().create_virtual_device(type);
+}
+
+class Pointer {
+    #device = virtualDevice(Clutter.InputDeviceType.POINTER_DEVICE);
+
+    move(x, y) {
+        this.#device.notify_absolute_motion(GLib.get_monotonic_time(), x, y);
+    }
+
+    button(state) {
+        this.#device.notify_button(GLib.get_monotonic_time(), Clutter.BUTTON_PRIMARY, state);
+    }
+
+    async begin(source) {
+        const [x, y] = point(source);
+        let started = false;
+        const signal = Main.overview.connect('item-drag-begin', (_overview, item) => {
+            started = item === source;
+        });
+        try {
+            this.move(x, y);
+            await delay(80);
+            this.button(Clutter.ButtonState.PRESSED);
+            await delay(60);
+            this.move(x, y + 12);
+            await until(() => started, 'the pointer did not begin a native dock drag');
+        } catch (error) {
+            this.release();
+            throw error;
+        } finally {
+            Main.overview.disconnect(signal);
+        }
+    }
+
+    release() {
+        this.button(Clutter.ButtonState.RELEASED);
+    }
 }
 
 export default class DockDragTest extends Extension {
@@ -68,6 +121,26 @@ export default class DockDragTest extends Extension {
         const nativeDrop = dash.acceptDrop;
         manager.enableExtension(DOCKFOLD);
         await until(() => dash.acceptDrop !== nativeDrop, 'DockFold did not attach to the dock');
+
+        const pointer = new Pointer();
+        const fromId = FAVORITES[0];
+        const targetId = FAVORITES[2];
+        const stored = () => groups.get_value('groups').deep_unpack();
+        const highlighted = () => dash.getAppIcons().some(icon => icon.has_style_class_name('dockfold-drop-target'));
+        await pointer.begin(icon(fromId));
+        try {
+            pointer.move(...point(icon(targetId)));
+            await until(() => icon(targetId).has_style_class_name('dockfold-drop-target'),
+                'dragging onto the icon center did not show a group target');
+        } finally {
+            pointer.release();
+        }
+        await until(() => stored().length === 1, 'the center drop did not save one group');
+        equal(stored()[0][2], [targetId, fromId], 'saved group membership');
+        equal(desktop.get_strv('favorite-apps'), FAVORITES, 'favorites after center drop');
+        await until(() => !highlighted() && dash._box.get_children().some(item =>
+            item.get_children().some(actor => actor.name === 'dockfold-group')), 'group slot did not appear');
+        console.log('Drag test: center drop saved a group without changing favorites');
 
         manager.disableExtension(DOCKFOLD);
         assert(dash.handleDragOver === nativeMotion && dash.acceptDrop === nativeDrop, 'native handlers were not restored');
