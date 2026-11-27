@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "check": "tsc --noEmit",
-    "build": "tsc && cp metadata.json dist/ && mkdir -p dist/schemas && cp schemas/*.gschema.xml dist/schemas/ && glib-compile-schemas --strict dist/schemas",
-    "pack:extension": "npm run build && gnome-extensions pack --force --out-dir=dist --extra-source=group-settings.js --extra-source=group-view.js --extra-source=ubuntu-dock.js dist"
+    "build": "tsc && cp metadata.json stylesheet.css dist/ && mkdir -p dist/schemas && cp schemas/*.gschema.xml dist/schemas/ && glib-compile-schemas --strict dist/schemas",
+    "pack:extension": "npm run build && gnome-extensions pack --force --out-dir=dist --extra-source=dock-drop.js --extra-source=drop-zone.js --extra-source=group-settings.js --extra-source=group-view.js --extra-source=ubuntu-dock.js dist"
   },
   "devDependencies": {
     "@girs/gnome-shell": "50.0.4",
