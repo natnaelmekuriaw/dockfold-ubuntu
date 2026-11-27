@@ -1,7 +1,11 @@
 import type Clutter from 'gi://Clutter';
+import Graphene from 'gi://Graphene';
 import type Shell from 'gi://Shell';
 import type St from 'gi://St';
-import type * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
+import { getAppFavorites } from 'resource:///org/gnome/shell/ui/appFavorites.js';
+import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
+import { isGroupDropCenter } from './drop-zone.js';
+import type { GroupSettings } from './group-settings.js';
 
 interface DockIcon extends St.Widget {
     readonly app: Shell.App;
@@ -34,19 +38,61 @@ function installMethod<K extends 'handleDragOver' | 'acceptDrop'>(
 }
 
 export class DockGroupDrop {
+    readonly #favorites = getAppFavorites();
     readonly #restore: (() => void)[];
+    #active = false;
 
-    constructor(dock: DockDropHost) {
+    constructor(private readonly dock: DockDropHost, private readonly settings: GroupSettings) {
         const nativeMotion = dock.handleDragOver.bind(dock);
         const nativeDrop = dock.acceptDrop.bind(dock);
         this.#restore = [
-            installMethod(dock, 'handleDragOver', (...args) => nativeMotion(...args)),
+            installMethod(dock, 'handleDragOver', (...args) => {
+                const [source, , x, y] = args;
+                const pair = this.#getPair(source, x, y);
+                return pair ? DND.DragMotionResult.COPY_DROP : nativeMotion(...args);
+            }),
             installMethod(dock, 'acceptDrop', (...args) => nativeDrop(...args)),
         ];
     }
 
+    start(): void {
+        if (this.#active)
+            return;
+        this.#active = true;
+    }
+
+    end(): void {
+        if (!this.#active)
+            return;
+        this.#active = false;
+    }
+
     destroy(): void {
+        this.end();
         for (const restore of this.#restore)
             restore();
+    }
+
+    #getPair(source: unknown, x: number, y: number): { target: DockIcon; dragged: DockIcon } | null {
+        if (!this.#active || !this.dock._box.mapped || ![x, y].every(Number.isFinite))
+            return null;
+
+        const icons = this.dock.getAppIcons();
+        const dragged = icons.find(icon => icon === source);
+        if (!dragged?.app || !this.#favorites.isFavorite(dragged.app.get_id()))
+            return null;
+
+        const stage = this.dock._box.apply_transform_to_point(new Graphene.Point3D({ x, y, z: 0 }));
+        const target = icons.find(icon => {
+            if (!icon.mapped || !icon.app || icon === dragged)
+                return false;
+            const [inside, localX, localY] = icon.transform_stage_point(stage.x, stage.y);
+            return inside && isGroupDropCenter(localX, localY, icon.width, icon.height, this.dock._isHorizontal);
+        });
+        if (!target || !this.#favorites.isFavorite(target.app.get_id()) ||
+            !this.settings.canAdd([target.app.get_id(), dragged.app.get_id()]))
+            return null;
+
+        return { target, dragged };
     }
 }
