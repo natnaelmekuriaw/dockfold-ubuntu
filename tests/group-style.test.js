@@ -83,3 +83,9 @@ test('group buttons still toggle their popup', async () => {
 
     assert.match(source, /button\.connect\('clicked', \(\) => menu\.toggle\(\)\)/);
 });
+
+test('group previews stay inside the styled button', async () => {
+    const source = await readFile(new URL('../src/group-view.ts', import.meta.url), 'utf8');
+
+    assert.match(source, /child:\s*this\.\#preview/);
+});
