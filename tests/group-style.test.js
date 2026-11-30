@@ -71,3 +71,9 @@ test('group buttons remain keyboard focusable', async () => {
 
     assert.match(source, /can_focus:\s*true/);
 });
+
+test('group buttons retain hover tracking', async () => {
+    const source = await readFile(new URL('../src/group-view.ts', import.meta.url), 'utf8');
+
+    assert.match(source, /track_hover:\s*true/);
+});
