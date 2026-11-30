@@ -35,3 +35,9 @@ test('group hover border stays restrained', async () => {
 
     assert.match(stylesheet, /\.dockfold-group:hover[\s\S]*border-color:\s*rgba\(255,\s*255,\s*255,\s*0\.18\)/);
 });
+
+test('group focus remains visible', async () => {
+    const stylesheet = await readFile(new URL('../stylesheet.css', import.meta.url), 'utf8');
+
+    assert.match(stylesheet, /\.dockfold-group:focus[\s\S]*border-color:\s*rgba\(255,\s*255,\s*255,\s*0\.2\)/);
+});
