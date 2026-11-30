@@ -77,3 +77,9 @@ test('group buttons retain hover tracking', async () => {
 
     assert.match(source, /track_hover:\s*true/);
 });
+
+test('group buttons still toggle their popup', async () => {
+    const source = await readFile(new URL('../src/group-view.ts', import.meta.url), 'utf8');
+
+    assert.match(source, /button\.connect\('clicked', \(\) => menu\.toggle\(\)\)/);
+});
