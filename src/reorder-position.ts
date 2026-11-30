@@ -9,8 +9,8 @@ export function visibleGapIndex(
     return favorites.find(slot => reversed ? position > slot.center : position < slot.center)?.index ?? totalFavorites;
 }
 
-export function nativeGapCoordinate(index: number, childCount: number, extent: number): number | null {
-    const bucket = index;
+export function nativeGapCoordinate(index: number, childCount: number, extent: number, rtl: boolean): number | null {
+    const bucket = rtl ? childCount - index : index;
     // Stay within the requested index bucket in the native floor-based calculation.
     return (bucket + 0.5) * (extent / childCount);
 }
