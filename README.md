@@ -41,6 +41,9 @@ Drop between icons or near their leading or trailing edges to reorder them
 using the dock's normal placeholder. Groups stay collapsed during drags from
 the dock. Press Escape to cancel.
 
+Grouped icons use a quiet rounded surface so they remain distinct without
+overpowering the stock dock.
+
 To create another group, pin the apps, then open **DockFold → Preferences** in
 the GNOME Extensions app. Enter a name and choose at least two pinned apps.
 Each app can belong to one group. Groups are saved in GSettings and remain
