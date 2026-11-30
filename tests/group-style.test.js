@@ -107,3 +107,9 @@ test('group previews retain the native icon style', async () => {
 
     assert.match(source, /style_class:\s*'overview-icon'/);
 });
+
+test('group previews continue to follow dock icon size', async () => {
+    const source = await readFile(new URL('../src/group-view.ts', import.meta.url), 'utf8');
+
+    assert.match(source, /style:\s*`width:\s*\$\{size\}px; height:\s*\$\{size\}px;`/);
+});
