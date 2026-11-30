@@ -56,6 +56,7 @@ integration plan.
 npm ci
 npm run check
 npm run pack:extension
+npm run test:group-style
 ```
 
 The pack command uses `glib-compile-schemas` and `gnome-extensions` and creates
