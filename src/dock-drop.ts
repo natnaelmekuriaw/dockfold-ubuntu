@@ -21,7 +21,8 @@ export interface GroupDropTarget {
 
 type GroupDrop =
     | { kind: 'create'; target: DockIcon; dragged: DockIcon }
-    | { kind: 'append'; target: GroupDropTarget; appId: string };
+    | { kind: 'append'; target: GroupDropTarget; appId: string }
+    | { kind: 'blocked' };
 
 type DropHandler<T> = (source: unknown, actor: Clutter.Actor, x: number, y: number, time: number) => T;
 
@@ -83,6 +84,10 @@ export class DockGroupDrop {
             installMethod(dock, 'handleDragOver', (...args) => {
                 const [source, , x, y] = args;
                 const drop = this.#getDrop(source, x, y);
+                if (drop?.kind === 'blocked') {
+                    this.#setFeedback(null, true);
+                    return DND.DragMotionResult.NO_DROP;
+                }
                 this.#setFeedback(drop?.kind === 'append' ? drop.target.actor : drop?.target ?? null);
                 if (drop)
                     return DND.DragMotionResult.COPY_DROP;
@@ -95,6 +100,8 @@ export class DockGroupDrop {
                 this.#setFeedback(null);
                 if (!drop)
                     return nativeDrop(...args);
+                if (drop.kind === 'blocked')
+                    return false;
                 if (drop.kind === 'append') {
                     if (!this.settings.append(drop.target.id, drop.appId))
                         Main.notify('DockFold', 'Could not add the app to the group.');
@@ -161,7 +168,7 @@ export class DockGroupDrop {
             const appId = dragged.app.get_id();
             return this.settings.canAppend(group.id, appId)
                 ? { kind: 'append', target: group, appId }
-                : null;
+                : { kind: 'blocked' };
         }
 
         const target = icons.find(icon => icon !== dragged && icon.app && isCenter(icon));
@@ -172,7 +179,7 @@ export class DockGroupDrop {
         return { kind: 'create', target, dragged };
     }
 
-    #setFeedback(target: St.Widget | null): void {
+    #setFeedback(target: St.Widget | null, suppressPlaceholder = target !== null): void {
         if (target !== this.#highlighted) {
             this.#undoHighlight?.();
             this.#undoHighlight = null;
@@ -184,7 +191,7 @@ export class DockGroupDrop {
         }
 
         // Keep the placeholder's allocation stable while switching to the group cue.
-        const placeholder = target ? this.dock._dragPlaceholder?.child ?? null : null;
+        const placeholder = suppressPlaceholder ? this.dock._dragPlaceholder?.child ?? null : null;
         if (placeholder !== this.#hiddenPlaceholder) {
             this.#undoPlaceholder?.();
             this.#undoPlaceholder = null;
