@@ -13,6 +13,7 @@ const FAVORITES = ['org.gnome.Nautilus.desktop', 'org.gnome.Calculator.desktop',
     'org.gnome.TextEditor.desktop', 'org.gnome.Yelp.desktop', 'org.gnome.Logs.desktop'];
 const EXISTING = ['fixture-tools', 'Tools', [FAVORITES[1], FAVORITES[3]]];
 const APPENDED = [...EXISTING[2], FAVORITES[4]];
+const REORDERED = [FAVORITES[1], FAVORITES[0], ...FAVORITES.slice(2)];
 
 function assert(condition, message) {
     if (!condition)
@@ -156,6 +157,24 @@ async function checkExistingGroup(dash, icon, groups, desktop, horizontal) {
     equal(favoriteOrder(), FAVORITES, 'append reordered pinned apps');
     await verifyGroupContents(dash, icon);
     console.log('Drag test: a pinned app joined the existing group and appeared in its preview and popup');
+
+    const group = groupButton(dash);
+    await pointer.begin(icon(FAVORITES[0]), horizontal);
+    try {
+        pointer.move(...point(icon(FAVORITES[2]), horizontal, 0.1));
+        const placeholder = await until(() => dash._dragPlaceholder?.mapped && dash._dragPlaceholder,
+            'the gap next to the collapsed group did not show a native placeholder');
+        await delay(230);
+        pointer.move(...point(placeholder, horizontal));
+        await delay(100);
+        assert(group.mapped && !group.has_style_class_name('dockfold-drop-target'), 'a gap drop targeted the group');
+    } finally {
+        pointer.release();
+    }
+    await until(() => favoriteOrder()[0] !== FAVORITES[0], 'the gap drop did not reorder favorites');
+    equal(favoriteOrder(), REORDERED, 'favorite order after gap drop next to the group');
+    equal(stored(), [[EXISTING[0], EXISTING[1], APPENDED]], 'gap reorder changed group membership');
+    console.log('Drag test: the native gap drop reordered favorites beside a collapsed group');
 
 }
 
