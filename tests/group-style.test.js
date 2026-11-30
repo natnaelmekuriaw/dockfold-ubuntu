@@ -145,3 +145,9 @@ test('extension unloads the stylesheet on disable', async () => {
 
     assert.match(source, /theme\.unload_stylesheet\(this\.\#stylesheet\)/);
 });
+
+test('extension resolves the stylesheet from its install path', async () => {
+    const source = await readFile(new URL('../src/extension.ts', import.meta.url), 'utf8');
+
+    assert.match(source, /GLib\.build_filenamev\(\[this\.path, 'stylesheet\.css'\]\)/);
+});
