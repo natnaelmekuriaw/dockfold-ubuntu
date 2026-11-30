@@ -28,7 +28,17 @@ function verifyAppend() {
     equal(stored(), [[tools[0], tools[1], [...tools[2], reader]], social], 'append should retain group identity and order');
 }
 
+function verifyRejection() {
+    setup();
+    for (const [id, app] of [['missing', reader], ['tools', ' ']]) {
+        equal(groups.canAppend(id, app), false, 'unavailable app or group should be ineligible');
+        equal(groups.append(id, app), false, 'unavailable app or group should be rejected');
+    }
+    equal(stored(), [tools, social], 'rejected append should leave all groups unchanged');
+}
+
 if (GLib.getenv('GSETTINGS_BACKEND') !== 'memory')
     throw new Error('The membership test requires isolated in-memory settings');
 verifyAppend();
+verifyRejection();
 print('Saved group membership checks passed');
