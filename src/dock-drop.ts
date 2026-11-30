@@ -1,4 +1,4 @@
-import type Clutter from 'gi://Clutter';
+import Clutter from 'gi://Clutter';
 import Graphene from 'gi://Graphene';
 import type Shell from 'gi://Shell';
 import type St from 'gi://St';
@@ -7,6 +7,7 @@ import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { isGroupDropCenter } from './drop-zone.js';
 import type { GroupSettings } from './group-settings.js';
+import { nativeGapCoordinate, visibleGapIndex, type VisibleFavorite } from './reorder-position.js';
 
 const TARGET_STYLE = 'dockfold-drop-target';
 
@@ -92,6 +93,9 @@ export class DockGroupDrop {
                 if (drop)
                     return DND.DragMotionResult.COPY_DROP;
 
+                const axis = this.#reorderCoordinate(x, y);
+                if (axis !== null)
+                    args[this.dock._isHorizontal ? 2 : 3] = axis;
                 return nativeMotion(...args);
             }),
             installMethod(dock, 'acceptDrop', (...args) => {
@@ -177,6 +181,45 @@ export class DockGroupDrop {
             return null;
 
         return { kind: 'create', target, dragged };
+    }
+
+    #reorderCoordinate(x: number, y: number): number | null {
+        if (!this.#active || this.groupTargets().length === 0)
+            return null;
+
+        const { _box: box, _isHorizontal: horizontal, _dragPlaceholder: placeholder } = this.dock;
+        const rtl = this.dock.text_direction === Clutter.TextDirection.RTL;
+        const position = horizontal ? x : y;
+        if (!Number.isFinite(position))
+            return null;
+
+        const icons = this.dock.getAppIcons();
+        const favorites = this.#favorites.getFavorites();
+        if (!favorites.every((app, index) => icons[index]?.app?.get_id() === app.get_id()))
+            return null;
+
+        const visible: VisibleFavorite[] = [];
+        for (let index = 0; index < favorites.length; index++) {
+            const slot = icons[index].get_parent();
+            if (!slot?.mapped || !slot.has_allocation())
+                continue;
+            const bounds = slot.get_allocation_box();
+            const center = horizontal ? (bounds.x1 + bounds.x2) / 2 : (bounds.y1 + bounds.y2) / 2;
+            if (!Number.isFinite(center))
+                return null;
+            visible.push({ index, center });
+        }
+        if (visible.length === 0 || visible.length === favorites.length)
+            return null;
+
+        const children = box.get_children();
+        const index = visibleGapIndex(position, visible, favorites.length, horizontal && rtl);
+        // Ubuntu Dock supplies the vertical extent in place of width to the stock handler.
+        const separator = this.dock._separator;
+        const count = children.length - Number(placeholder !== null) - Number(separator !== null);
+        const extent = horizontal ? box.width : children.reduce((sum, actor) => sum + actor.height, 0);
+        const placeholderExtent = placeholder ? horizontal ? placeholder.width : placeholder.height : 0;
+        return nativeGapCoordinate(index, count, extent - placeholderExtent - (separator?.width ?? 0), rtl);
     }
 
     #setFeedback(target: St.Widget | null, suppressPlaceholder = target !== null): void {
