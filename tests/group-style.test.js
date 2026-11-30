@@ -120,3 +120,9 @@ test('group buttons continue to fill their dock slot', async () => {
     assert.match(source, /x_expand:\s*true/);
     assert.match(source, /y_expand:\s*true/);
 });
+
+test('group style checks remain runnable from the package scripts', async () => {
+    const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+
+    assert.equal(packageJson.scripts['test:group-style'], 'node --test tests/group-style.test.js');
+});
