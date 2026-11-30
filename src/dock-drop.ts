@@ -14,6 +14,8 @@ interface DockIcon extends St.Widget {
     readonly app: Shell.App;
 }
 
+type GroupDrop = { kind: 'create'; target: DockIcon; dragged: DockIcon };
+
 type DropHandler<T> = (source: unknown, actor: Clutter.Actor, x: number, y: number, time: number) => T;
 
 export interface DockDropHost {
@@ -67,13 +69,13 @@ export class DockGroupDrop {
         this.#restore = [
             installMethod(dock, 'handleDragOver', (...args) => {
                 const [source, , x, y] = args;
-                const pair = this.#getPair(source, x, y);
+                const pair = this.#getDrop(source, x, y);
                 this.#setFeedback(pair?.target ?? null);
                 return pair ? DND.DragMotionResult.COPY_DROP : nativeMotion(...args);
             }),
             installMethod(dock, 'acceptDrop', (...args) => {
                 const [source, , x, y] = args;
-                const pair = this.#getPair(source, x, y);
+                const pair = this.#getDrop(source, x, y);
                 this.#setFeedback(null);
                 if (!pair)
                     return nativeDrop(...args);
@@ -113,7 +115,7 @@ export class DockGroupDrop {
             restore();
     }
 
-    #getPair(source: unknown, x: number, y: number): { target: DockIcon; dragged: DockIcon } | null {
+    #getDrop(source: unknown, x: number, y: number): GroupDrop | null {
         if (!this.#active || !this.dock._box.mapped || ![x, y].every(Number.isFinite))
             return null;
 
@@ -133,7 +135,7 @@ export class DockGroupDrop {
             !this.settings.canAdd([target.app.get_id(), dragged.app.get_id()]))
             return null;
 
-        return { target, dragged };
+        return { kind: 'create', target, dragged };
     }
 
     #setFeedback(target: DockIcon | null): void {
