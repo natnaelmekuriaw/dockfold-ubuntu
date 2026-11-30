@@ -59,3 +59,9 @@ test('group surface uses a compact radius', async () => {
 
     assert.match(stylesheet, /border-radius:\s*10px/);
 });
+
+test('group buttons keep an accessible name', async () => {
+    const source = await readFile(new URL('../src/group-view.ts', import.meta.url), 'utf8');
+
+    assert.match(source, /accessible_name:\s*name/);
+});
