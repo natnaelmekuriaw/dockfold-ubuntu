@@ -115,6 +115,11 @@ export class DockGroupDrop {
             restore();
     }
 
+    isPinnedDockSource(source: unknown): boolean {
+        const icon = this.dock.getAppIcons().find(item => item === source);
+        return Boolean(icon?.app && this.#favorites.isFavorite(icon.app.get_id()));
+    }
+
     #getDrop(source: unknown, x: number, y: number): GroupDrop | null {
         if (!this.#active || !this.dock._box.mapped || ![x, y].every(Number.isFinite))
             return null;
