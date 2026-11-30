@@ -47,3 +47,9 @@ test('group surface transitions quickly', async () => {
 
     assert.match(stylesheet, /transition-duration:\s*120ms/);
 });
+
+test('group transition only covers surface colors', async () => {
+    const stylesheet = await readFile(new URL('../stylesheet.css', import.meta.url), 'utf8');
+
+    assert.match(stylesheet, /transition-property:\s*background-color,\s*border-color/);
+});
