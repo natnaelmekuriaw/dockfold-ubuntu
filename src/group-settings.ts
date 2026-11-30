@@ -79,7 +79,9 @@ export class GroupSettings {
             stored.some(group => group[2].includes(appId)))
             return -1;
 
-        return stored.findIndex(group => group[0] === groupId);
+        // The selected row must identify exactly one saved group.
+        const index = stored.findIndex(group => group[0] === groupId);
+        return stored.findIndex((group, position) => position > index && group[0] === groupId) === -1 ? index : -1;
     }
 
     connectChanged(callback: () => void): number {
