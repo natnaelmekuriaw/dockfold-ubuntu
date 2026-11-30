@@ -89,3 +89,9 @@ test('group previews stay inside the styled button', async () => {
 
     assert.match(source, /child:\s*this\.\#preview/);
 });
+
+test('group surface keeps native drop highlighting', async () => {
+    const stylesheet = await readFile(new URL('../stylesheet.css', import.meta.url), 'utf8');
+
+    assert.match(stylesheet, /box-shadow:\s*inset 0 0 0 2px -st-accent-color/);
+});
