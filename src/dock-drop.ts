@@ -77,7 +77,7 @@ export class DockGroupDrop {
     constructor(
         private readonly dock: DockDropHost,
         private readonly settings: GroupSettings,
-        private readonly groupTargets: () => readonly GroupDropTarget[] = () => [],
+        private readonly groupTargets: () => readonly GroupDropTarget[],
     ) {
         const nativeMotion = dock.handleDragOver.bind(dock);
         const nativeDrop = dock.acceptDrop.bind(dock);
