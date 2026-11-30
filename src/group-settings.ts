@@ -71,7 +71,7 @@ export class GroupSettings {
     }
 
     #appendIndex(stored: readonly StoredGroup[], groupId: string, appId: string): number {
-        if (!appId.trim())
+        if (!appId.trim() || !this.settings.is_writable(GROUPS_KEY))
             return -1;
 
         const groups = this.#validate(stored);
