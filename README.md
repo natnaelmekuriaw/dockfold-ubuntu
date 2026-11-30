@@ -34,8 +34,12 @@ are installed and pinned. Click the group to launch or focus an app, or choose
 
 Drag an ungrouped pinned app onto the highlighted center of another ungrouped
 pinned app to save a group. The drop target is listed first in the group.
+Drag an ungrouped pinned app onto an existing group's highlighted center to
+save it at the end of that group's app list. The app stays pinned, and the
+group's name and existing member order are preserved.
 Drop between icons or near their leading or trailing edges to reorder them
-using the dock's normal placeholder. Press Escape to cancel.
+using the dock's normal placeholder. Groups stay collapsed during drags from
+the dock. Press Escape to cancel.
 
 To create another group, pin the apps, then open **DockFold → Preferences** in
 the GNOME Extensions app. Enter a name and choose at least two pinned apps.
@@ -68,13 +72,17 @@ Run the drop-zone checks and the pointer drag test with:
 
 ```sh
 npm run test:drop-zone
+npm run test:group-membership
 bash tests/dock-drag/run.sh dist/dockfold@natnaelmekuriaw.github.io.shell-extension.zip
+bash tests/dock-drag/run.sh dist/dockfold@natnaelmekuriaw.github.io.shell-extension.zip left append
 ```
 
 The pointer test uses the packaged extension and an isolated dock to verify
 center drops, gap reordering, cancellation, and restoration of the native
 drag handlers on disable. It defaults to a left dock. Pass `bottom` after the
 bundle path to exercise the horizontal layout.
+The `append` scenario also verifies adding an app, reordering beside a
+collapsed group, and persistence across two isolated Shell sessions.
 
 ### License
 
