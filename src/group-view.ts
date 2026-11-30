@@ -61,6 +61,10 @@ export class GroupView {
         anchor.add_child(button);
     }
 
+    get dropActor(): St.Button | null {
+        return this.#button;
+    }
+
     setIconSize(size: number): void {
         if (!this.#button)
             return;
