@@ -70,6 +70,17 @@ export class GroupSettings {
         return this.#appendIndex(this.#readStored(), groupId, appId) !== -1;
     }
 
+    append(groupId: string, appId: string): boolean {
+        const stored = this.#readStored();
+        const index = this.#appendIndex(stored, groupId, appId);
+        if (index === -1)
+            return false;
+
+        const [id, name, members] = stored[index];
+        stored[index] = [id, name, [...members, appId]];
+        return this.#write(stored);
+    }
+
     #appendIndex(stored: readonly StoredGroup[], groupId: string, appId: string): number {
         if (!appId.trim() || !this.settings.is_writable(GROUPS_KEY))
             return -1;
