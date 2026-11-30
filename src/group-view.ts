@@ -9,6 +9,7 @@ export class GroupView {
     #button: St.Button | null;
     readonly #preview: St.Bin;
     readonly #apps: readonly Shell.App[];
+    readonly #menu: PopupMenu.PopupMenu;
 
     constructor(
         anchor: Clutter.Actor, name: string, apps: readonly Shell.App[],
@@ -30,6 +31,7 @@ export class GroupView {
         this.#button = button;
 
         const menu = new PopupMenu.PopupMenu(button, 0.5, side);
+        this.#menu = menu;
         menu.actor.name = 'dockfold-group-menu';
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem(name));
         for (const app of apps) {
@@ -63,6 +65,11 @@ export class GroupView {
 
     get dropActor(): St.Button | null {
         return this.#button;
+    }
+
+    closeMenu(): void {
+        if (this.#button)
+            this.#menu.close(PopupAnimation.NONE);
     }
 
     setIconSize(size: number): void {
