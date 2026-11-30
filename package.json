@@ -6,6 +6,7 @@
   "scripts": {
     "check": "tsc --noEmit",
     "test:drop-zone": "npm run build && node --test tests/drop-zone.test.js",
+    "test:group-membership": "npm run build && GSETTINGS_BACKEND=memory GSETTINGS_SCHEMA_DIR=dist/schemas gjs -m tests/group-membership.test.js",
     "build": "tsc && cp metadata.json stylesheet.css dist/ && mkdir -p dist/schemas && cp schemas/*.gschema.xml dist/schemas/ && glib-compile-schemas --strict dist/schemas",
     "pack:extension": "npm run build && gnome-extensions pack --force --out-dir=dist --extra-source=dock-drop.js --extra-source=drop-zone.js --extra-source=group-settings.js --extra-source=group-view.js --extra-source=ubuntu-dock.js dist"
   },
