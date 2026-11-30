@@ -95,8 +95,11 @@ export class DockGroupDrop {
                 this.#setFeedback(null);
                 if (!drop)
                     return nativeDrop(...args);
-                if (drop.kind === 'append')
-                    return nativeDrop(...args);
+                if (drop.kind === 'append') {
+                    if (!this.settings.append(drop.target.id, drop.appId))
+                        Main.notify('DockFold', 'Could not add the app to the group.');
+                    return true;
+                }
                 const { target, dragged } = drop;
                 const name = `${target.app.get_name()} + ${dragged.app.get_name()}`;
                 if (!this.settings.add(name, [target.app.get_id(), dragged.app.get_id()]))
