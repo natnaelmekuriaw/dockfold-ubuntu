@@ -72,9 +72,14 @@ class GroupSlot {
                 view.setIconSize(dash.iconSize);
         });
         const destroyed = dash.connect('destroy', () => this.destroy(false));
-        const dragBegin = Main.overview.connect('item-drag-begin', () => {
+        const dragBegin = Main.overview.connect('item-drag-begin', (_overview, source) => {
             this.#dragging = true;
-            this.#removeAllGroups();
+            if (this.#groupDrop.isPinnedDockSource(source)) {
+                for (const { view } of this.#active.values())
+                    view.closeMenu();
+            } else {
+                this.#removeAllGroups();
+            }
             this.#groupDrop.start();
         });
         const endDrag = () => {
