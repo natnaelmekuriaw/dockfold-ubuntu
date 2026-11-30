@@ -95,3 +95,9 @@ test('group surface keeps native drop highlighting', async () => {
 
     assert.match(stylesheet, /box-shadow:\s*inset 0 0 0 2px -st-accent-color/);
 });
+
+test('group buttons keep their stable actor name', async () => {
+    const source = await readFile(new URL('../src/group-view.ts', import.meta.url), 'utf8');
+
+    assert.match(source, /name:\s*'dockfold-group'/);
+});
