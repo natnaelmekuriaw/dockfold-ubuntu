@@ -19,11 +19,15 @@ export class GroupSettings {
     constructor(private readonly settings: Gio.Settings) {}
 
     read(): AppGroup[] {
+        return this.#validate(this.#readStored());
+    }
+
+    #validate(stored: readonly StoredGroup[]): AppGroup[] {
         const groups: AppGroup[] = [];
         const groupIds = new Set<string>();
         const assignedApps = new Set<string>();
 
-        for (const [id, storedName, storedApps] of this.#readStored()) {
+        for (const [id, storedName, storedApps] of stored) {
             const name = storedName.trim();
             const appIds = uniqueAppIds(storedApps);
             if (!id.trim() || !name || appIds.length < 2 || groupIds.has(id) ||
