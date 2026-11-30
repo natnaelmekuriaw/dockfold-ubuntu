@@ -14,14 +14,23 @@ interface DockIcon extends St.Widget {
     readonly app: Shell.App;
 }
 
-type GroupDrop = { kind: 'create'; target: DockIcon; dragged: DockIcon };
+export interface GroupDropTarget {
+    readonly id: string;
+    readonly actor: St.Widget;
+}
+
+type GroupDrop =
+    | { kind: 'create'; target: DockIcon; dragged: DockIcon }
+    | { kind: 'append'; target: GroupDropTarget; appId: string };
 
 type DropHandler<T> = (source: unknown, actor: Clutter.Actor, x: number, y: number, time: number) => T;
 
 export interface DockDropHost {
     readonly _box: St.BoxLayout;
     readonly _isHorizontal: boolean;
-    readonly _dragPlaceholder: { readonly child: Clutter.Actor } | null;
+    readonly _dragPlaceholder: (Clutter.Actor & { readonly child: Clutter.Actor }) | null;
+    readonly _separator: Clutter.Actor | null;
+    text_direction: Clutter.TextDirection;
     getAppIcons(): DockIcon[];
     handleDragOver: DropHandler<DND.DragMotionResult>;
     acceptDrop: DropHandler<boolean>;
@@ -58,29 +67,37 @@ export class DockGroupDrop {
     readonly #restore: (() => void)[];
     readonly #monitor: DND.DragMonitor;
     #active = false;
-    #highlighted: DockIcon | null = null;
+    #highlighted: St.Widget | null = null;
     #undoHighlight: (() => void) | null = null;
     #hiddenPlaceholder: Clutter.Actor | null = null;
     #undoPlaceholder: (() => void) | null = null;
 
-    constructor(private readonly dock: DockDropHost, private readonly settings: GroupSettings) {
+    constructor(
+        private readonly dock: DockDropHost,
+        private readonly settings: GroupSettings,
+        private readonly groupTargets: () => readonly GroupDropTarget[] = () => [],
+    ) {
         const nativeMotion = dock.handleDragOver.bind(dock);
         const nativeDrop = dock.acceptDrop.bind(dock);
         this.#restore = [
             installMethod(dock, 'handleDragOver', (...args) => {
                 const [source, , x, y] = args;
-                const pair = this.#getDrop(source, x, y);
-                this.#setFeedback(pair?.target ?? null);
-                return pair ? DND.DragMotionResult.COPY_DROP : nativeMotion(...args);
+                const drop = this.#getDrop(source, x, y);
+                this.#setFeedback(drop?.kind === 'append' ? drop.target.actor : drop?.target ?? null);
+                if (drop)
+                    return DND.DragMotionResult.COPY_DROP;
+
+                return nativeMotion(...args);
             }),
             installMethod(dock, 'acceptDrop', (...args) => {
                 const [source, , x, y] = args;
-                const pair = this.#getDrop(source, x, y);
+                const drop = this.#getDrop(source, x, y);
                 this.#setFeedback(null);
-                if (!pair)
+                if (!drop)
                     return nativeDrop(...args);
-
-                const { target, dragged } = pair;
+                if (drop.kind === 'append')
+                    return nativeDrop(...args);
+                const { target, dragged } = drop;
                 const name = `${target.app.get_name()} + ${dragged.app.get_name()}`;
                 if (!this.settings.add(name, [target.app.get_id(), dragged.app.get_id()]))
                     Main.notify('DockFold', 'Could not save the new group.');
@@ -136,6 +153,14 @@ export class DockGroupDrop {
             const [inside, localX, localY] = actor.transform_stage_point(stage.x, stage.y);
             return inside && isGroupDropCenter(localX, localY, actor.width, actor.height, this.dock._isHorizontal);
         };
+        const group = this.groupTargets().find(({ actor }) => isCenter(actor));
+        if (group) {
+            const appId = dragged.app.get_id();
+            return this.settings.canAppend(group.id, appId)
+                ? { kind: 'append', target: group, appId }
+                : null;
+        }
+
         const target = icons.find(icon => icon !== dragged && icon.app && isCenter(icon));
         if (!target || !this.#favorites.isFavorite(target.app.get_id()) ||
             !this.settings.canAdd([target.app.get_id(), dragged.app.get_id()]))
@@ -144,7 +169,7 @@ export class DockGroupDrop {
         return { kind: 'create', target, dragged };
     }
 
-    #setFeedback(target: DockIcon | null): void {
+    #setFeedback(target: St.Widget | null): void {
         if (target !== this.#highlighted) {
             this.#undoHighlight?.();
             this.#undoHighlight = null;
