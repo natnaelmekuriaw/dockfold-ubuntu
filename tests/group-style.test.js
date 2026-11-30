@@ -41,3 +41,9 @@ test('group focus remains visible', async () => {
 
     assert.match(stylesheet, /\.dockfold-group:focus[\s\S]*border-color:\s*rgba\(255,\s*255,\s*255,\s*0\.2\)/);
 });
+
+test('group surface transitions quickly', async () => {
+    const stylesheet = await readFile(new URL('../stylesheet.css', import.meta.url), 'utf8');
+
+    assert.match(stylesheet, /transition-duration:\s*120ms/);
+});
