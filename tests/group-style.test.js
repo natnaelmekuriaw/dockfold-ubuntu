@@ -65,3 +65,9 @@ test('group buttons keep an accessible name', async () => {
 
     assert.match(source, /accessible_name:\s*name/);
 });
+
+test('group buttons remain keyboard focusable', async () => {
+    const source = await readFile(new URL('../src/group-view.ts', import.meta.url), 'utf8');
+
+    assert.match(source, /can_focus:\s*true/);
+});
