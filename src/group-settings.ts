@@ -75,7 +75,8 @@ export class GroupSettings {
             return -1;
 
         const groups = this.#validate(stored);
-        if (!groups.some(group => group.id === groupId))
+        if (!groups.some(group => group.id === groupId) ||
+            stored.some(group => group[2].includes(appId)))
             return -1;
 
         return stored.findIndex(group => group[0] === groupId);
