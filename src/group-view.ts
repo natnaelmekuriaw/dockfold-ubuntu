@@ -20,7 +20,7 @@ export class GroupView {
         this.#preview = new St.Bin({ style_class: 'overview-icon' });
         const button = new St.Button({
             name: 'dockfold-group',
-            style_class: 'overview-tile',
+            style_class: 'overview-tile dockfold-group',
             accessible_name: name,
             child: this.#preview,
             can_focus: true,
