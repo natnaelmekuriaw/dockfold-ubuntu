@@ -8,6 +8,11 @@ case "$side" in
     left|bottom) ;;
     *) printf 'Unsupported test position: %s\n' "$side" >&2; exit 2 ;;
 esac
+scenario=${3:-create}
+case "$scenario" in
+    create|append) ;;
+    *) printf 'Unsupported test scenario: %s\n' "$scenario" >&2; exit 2 ;;
+esac
 test_dir=$(mktemp -d /tmp/dockfold-drag.XXXXXXXX)
 uuid=dockfold@natnaelmekuriaw.github.io
 probe=dockfold-drag-test@local
@@ -62,4 +67,9 @@ SESSION
     fi
 }
 
-run_session create memory
+if [[ $scenario == append ]]; then
+    cp "$fixture/dconf-profile" "$test_dir/"
+    run_session append dconf
+else
+    run_session create memory
+fi

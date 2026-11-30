@@ -11,6 +11,7 @@ const DOCKFOLD = 'dockfold@natnaelmekuriaw.github.io';
 const SCHEMA = 'org.gnome.shell.extensions.dockfold';
 const FAVORITES = ['org.gnome.Nautilus.desktop', 'org.gnome.Calculator.desktop',
     'org.gnome.TextEditor.desktop', 'org.gnome.Yelp.desktop', 'org.gnome.Logs.desktop'];
+const EXISTING = ['fixture-tools', 'Tools', [FAVORITES[1], FAVORITES[3]]];
 
 function assert(condition, message) {
     if (!condition)
@@ -97,6 +98,35 @@ function cancelDrag() {
     keyboard.notify_keyval(GLib.get_monotonic_time(), Clutter.KEY_Escape, Clutter.KeyState.RELEASED);
 }
 
+function groupButton(dash) {
+    return dash._box.get_children().flatMap(slot => slot.get_children())
+        .find(actor => actor.name === 'dockfold-group' && actor.accessible_name === EXISTING[1]);
+}
+
+async function checkExistingGroup(dash, icon, groups, desktop, horizontal) {
+    const pointer = new Pointer();
+    const tile = await until(() => {
+        const actor = groupButton(dash);
+        return actor?.mapped && actor.has_allocation() && actor;
+    }, 'starting group tile did not appear');
+    const stored = () => groups.get_value('groups').deep_unpack();
+    const favoriteOrder = () => desktop.get_strv('favorite-apps');
+
+    await pointer.begin(icon(FAVORITES[4]), horizontal);
+    try {
+        assert(tile.mapped && !icon(FAVORITES[3]).mapped, 'group expanded during the drag');
+        pointer.move(512, 200);
+        await delay(100);
+    } finally {
+        pointer.release();
+    }
+    await delay(300);
+    equal(stored(), [EXISTING], 'drag outside the dock saved changes');
+    equal(favoriteOrder(), FAVORITES, 'drag outside the dock moved favorites');
+    console.log('Drag test: the existing group stayed collapsed while dragging');
+
+}
+
 export default class DockDragTest extends Extension {
     enable() {
         this.run().then(
@@ -108,7 +138,14 @@ export default class DockDragTest extends Extension {
     disable() {}
 
     async run() {
-        assert(GLib.getenv('GSETTINGS_BACKEND') === 'memory', 'expected isolated in-memory settings');
+        const phase = GLib.getenv('DOCKFOLD_TEST_PHASE');
+        assert(['create', 'append'].includes(phase), 'invalid drag test phase');
+        const testDir = GLib.getenv('DOCKFOLD_TEST_DIR');
+        assert(testDir?.startsWith('/tmp/dockfold-drag.') &&
+            GLib.getenv('XDG_CONFIG_HOME') === `${testDir}/config` &&
+            GLib.getenv('DCONF_PROFILE') === `${testDir}/dconf-profile`, 'expected isolated settings paths');
+        assert(GLib.getenv('GSETTINGS_BACKEND') === (phase === 'create' ? 'memory' : 'dconf'),
+            'unexpected test settings backend');
         const manager = Main.extensionManager;
         const extension = assert(manager.lookup(DOCKFOLD), 'missing packaged extension');
         const source = Gio.SettingsSchemaSource.new_from_directory(extension.dir.get_child('schemas').get_path(),
@@ -122,7 +159,7 @@ export default class DockDragTest extends Extension {
         dockSettings.set_boolean('show-trash', false);
         dockSettings.set_boolean('show-mounts', false);
         desktop.set_strv('favorite-apps', FAVORITES);
-        groups.set_value('groups', new GLib.Variant('a(ssas)', []));
+        groups.set_value('groups', new GLib.Variant('a(ssas)', phase === 'append' ? [EXISTING] : []));
         manager.enableExtension(DOCK);
         const dash = await until(() => dockManager?.mainDock?.dash, 'Ubuntu Dock did not load');
         assert(dash._isHorizontal === horizontal, 'the dock did not use the requested orientation');
@@ -133,6 +170,16 @@ export default class DockDragTest extends Extension {
         const nativeDrop = dash.acceptDrop;
         manager.enableExtension(DOCKFOLD);
         await until(() => dash.acceptDrop !== nativeDrop, 'DockFold did not attach to the dock');
+
+        if (phase === 'append') {
+            await checkExistingGroup(dash, icon, groups, desktop, horizontal);
+            manager.disableExtension(DOCKFOLD);
+            assert(dash.handleDragOver === nativeMotion && dash.acceptDrop === nativeDrop,
+                'native handlers were not restored');
+            manager.disableExtension(DOCK);
+            Gio.Settings.sync();
+            return;
+        }
 
         const pointer = new Pointer();
         const fromId = FAVORITES[0];
