@@ -30,7 +30,7 @@ function verifyAppend() {
 
 function verifyRejection() {
     setup();
-    for (const [id, app] of [['missing', reader], ['tools', ' ']]) {
+    for (const [id, app] of [['missing', reader], ['tools', ' '], ['tools', tools[2][0]], ['tools', social[2][1]]]) {
         equal(groups.canAppend(id, app), false, 'unavailable app or group should be ineligible');
         equal(groups.append(id, app), false, 'unavailable app or group should be rejected');
     }
