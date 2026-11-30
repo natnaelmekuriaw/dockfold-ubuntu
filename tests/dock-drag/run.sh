@@ -70,6 +70,8 @@ SESSION
 if [[ $scenario == append ]]; then
     cp "$fixture/dconf-profile" "$test_dir/"
     run_session append dconf
+    test -s "$test_dir/config/dconf/user"
+    run_session restart dconf
 else
     run_session create memory
 fi

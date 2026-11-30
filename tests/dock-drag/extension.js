@@ -207,7 +207,7 @@ export default class DockDragTest extends Extension {
 
     async run() {
         const phase = GLib.getenv('DOCKFOLD_TEST_PHASE');
-        assert(['create', 'append'].includes(phase), 'invalid drag test phase');
+        assert(['create', 'append', 'restart'].includes(phase), 'invalid drag test phase');
         const testDir = GLib.getenv('DOCKFOLD_TEST_DIR');
         assert(testDir?.startsWith('/tmp/dockfold-drag.') &&
             GLib.getenv('XDG_CONFIG_HOME') === `${testDir}/config` &&
@@ -226,8 +226,10 @@ export default class DockDragTest extends Extension {
         dockSettings.set_boolean('dock-fixed', true);
         dockSettings.set_boolean('show-trash', false);
         dockSettings.set_boolean('show-mounts', false);
-        desktop.set_strv('favorite-apps', FAVORITES);
-        groups.set_value('groups', new GLib.Variant('a(ssas)', phase === 'append' ? [EXISTING] : []));
+        if (phase !== 'restart') {
+            desktop.set_strv('favorite-apps', FAVORITES);
+            groups.set_value('groups', new GLib.Variant('a(ssas)', phase === 'append' ? [EXISTING] : []));
+        }
         manager.enableExtension(DOCK);
         const dash = await until(() => dockManager?.mainDock?.dash, 'Ubuntu Dock did not load');
         assert(dash._isHorizontal === horizontal, 'the dock did not use the requested orientation');
@@ -239,8 +241,16 @@ export default class DockDragTest extends Extension {
         manager.enableExtension(DOCKFOLD);
         await until(() => dash.acceptDrop !== nativeDrop, 'DockFold did not attach to the dock');
 
-        if (phase === 'append') {
-            await checkExistingGroup(dash, icon, groups, desktop, horizontal);
+        if (phase !== 'create') {
+            if (phase === 'append') {
+                await checkExistingGroup(dash, icon, groups, desktop, horizontal);
+            } else {
+                equal(groups.get_value('groups').deep_unpack(), [[EXISTING[0], EXISTING[1], APPENDED]],
+                    'the added member did not survive a restart');
+                equal(desktop.get_strv('favorite-apps'), TRAILING_REORDERED, 'favorite order did not survive a restart');
+                await verifyGroupContents(dash, icon);
+                console.log('Drag test: group membership and favorite order survived a fresh GNOME Shell');
+            }
             manager.disableExtension(DOCKFOLD);
             assert(dash.handleDragOver === nativeMotion && dash.acceptDrop === nativeDrop,
                 'native handlers were not restored');
