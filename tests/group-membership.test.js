@@ -37,8 +37,22 @@ function verifyRejection() {
     equal(stored(), [tools, social], 'rejected append should leave all groups unchanged');
 }
 
+function verifyInvalidRows() {
+    const incomplete = ['orphan', 'Orphan', [reader]];
+    const ambiguous = [tools[0], 'Other Tools', ['camera.desktop', 'photos.desktop']];
+    setup([tools, incomplete, ambiguous]);
+    equal(groups.append('orphan', 'map.desktop'), false, 'an invalid group should not be repaired by a drag');
+    equal(groups.append('tools', 'map.desktop'), false, 'an ambiguous group ID should not be updated');
+    equal(stored(), [tools, incomplete, ambiguous], 'rejection should preserve unreadable records');
+    setup([tools, incomplete]);
+    equal(groups.append('tools', reader), false, 'raw membership should not be duplicated');
+    equal(groups.append('tools', 'map.desktop'), true, 'unrelated invalid data should not block an append');
+    equal(stored()[1], incomplete, 'append should preserve unrelated raw data');
+}
+
 if (GLib.getenv('GSETTINGS_BACKEND') !== 'memory')
     throw new Error('The membership test requires isolated in-memory settings');
 verifyAppend();
 verifyRejection();
+verifyInvalidRows();
 print('Saved group membership checks passed');
