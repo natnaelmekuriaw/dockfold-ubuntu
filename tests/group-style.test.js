@@ -16,3 +16,9 @@ test('group buttons retain the stock tile class', async () => {
 
     assert.match(source, /style_class:\s*'overview-tile dockfold-group'/);
 });
+
+test('group styling leaves the drop cue available', async () => {
+    const stylesheet = await readFile(new URL('../stylesheet.css', import.meta.url), 'utf8');
+
+    assert.match(stylesheet, /\.dockfold-drop-target \.overview-icon\s*\{/);
+});
