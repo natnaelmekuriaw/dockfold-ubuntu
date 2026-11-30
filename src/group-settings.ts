@@ -66,6 +66,21 @@ export class GroupSettings {
         return remaining.length !== groups.length && this.#write(remaining);
     }
 
+    canAppend(groupId: string, appId: string): boolean {
+        return this.#appendIndex(this.#readStored(), groupId, appId) !== -1;
+    }
+
+    #appendIndex(stored: readonly StoredGroup[], groupId: string, appId: string): number {
+        if (!appId.trim())
+            return -1;
+
+        const groups = this.#validate(stored);
+        if (!groups.some(group => group.id === groupId))
+            return -1;
+
+        return stored.findIndex(group => group[0] === groupId);
+    }
+
     connectChanged(callback: () => void): number {
         return this.settings.connect(`changed::${GROUPS_KEY}`, callback);
     }
