@@ -11,6 +11,10 @@
     border-color: rgba(255, 255, 255, 0.18);
 }
 
+.dockfold-group:focus {
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
 .dockfold-drop-target .overview-icon {
     box-shadow: inset 0 0 0 2px -st-accent-color;
 }
