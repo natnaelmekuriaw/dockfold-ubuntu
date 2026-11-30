@@ -4,7 +4,7 @@ export interface VisibleFavorite {
 }
 
 export function visibleGapIndex(
-    position: number, favorites: readonly VisibleFavorite[], totalFavorites: number,
+    position: number, favorites: readonly VisibleFavorite[], totalFavorites: number, reversed: boolean,
 ): number {
-    return favorites.find(slot => position < slot.center)?.index ?? totalFavorites;
+    return favorites.find(slot => reversed ? position > slot.center : position < slot.center)?.index ?? totalFavorites;
 }
