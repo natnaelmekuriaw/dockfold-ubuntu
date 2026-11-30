@@ -21,3 +21,15 @@ test('right-to-left gaps use the same favorite indices in descending screen orde
     assert.equal(visibleGapIndex(45, slots, 6, true), 5);
     assert.equal(visibleGapIndex(10, slots, 6, true), 6);
 });
+
+test('the synthetic coordinate round-trips through the native slot calculation', () => {
+    for (const rtl of [false, true]) {
+        const childCount = 8;
+        const extent = 287.5;
+        for (let index = 0; index <= 6; index++) {
+            const coordinate = nativeGapCoordinate(index, childCount, extent, rtl);
+            const bucket = Math.floor(coordinate * childCount / extent);
+            assert.equal(rtl ? childCount - bucket : bucket, index);
+        }
+    }
+});
