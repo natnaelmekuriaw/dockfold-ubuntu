@@ -213,7 +213,15 @@ export class DockGroupDrop {
             return null;
 
         const children = box.get_children();
-        const index = visibleGapIndex(position, visible, favorites.length, horizontal && rtl);
+        let index = visibleGapIndex(position, visible, favorites.length, horizontal && rtl);
+        if (placeholder?.mapped && placeholder.has_allocation()) {
+            const bounds = placeholder.get_allocation_box();
+            const start = horizontal ? bounds.x1 : bounds.y1;
+            const end = horizontal ? bounds.x2 : bounds.y2;
+            if (position >= start && position < end)
+                index = children.indexOf(placeholder);
+        }
+
         // Ubuntu Dock supplies the vertical extent in place of width to the stock handler.
         const separator = this.dock._separator;
         const count = children.length - Number(placeholder !== null) - Number(separator !== null);
