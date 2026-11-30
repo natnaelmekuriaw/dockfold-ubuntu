@@ -44,6 +44,7 @@ the dock. Press Escape to cancel.
 Grouped icons use a quiet rounded surface so they remain distinct without
 overpowering the stock dock.
 Hover and keyboard focus add only a small contrast lift to that surface.
+The stronger accent outline remains reserved for an active drag target.
 
 To create another group, pin the apps, then open **DockFold → Preferences** in
 the GNOME Extensions app. Enter a name and choose at least two pinned apps.
