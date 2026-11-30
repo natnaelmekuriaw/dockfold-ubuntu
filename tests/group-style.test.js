@@ -101,3 +101,9 @@ test('group buttons keep their stable actor name', async () => {
 
     assert.match(source, /name:\s*'dockfold-group'/);
 });
+
+test('group previews retain the native icon style', async () => {
+    const source = await readFile(new URL('../src/group-view.ts', import.meta.url), 'utf8');
+
+    assert.match(source, /style_class:\s*'overview-icon'/);
+});
