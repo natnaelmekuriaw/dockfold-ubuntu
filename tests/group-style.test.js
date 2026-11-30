@@ -139,3 +139,9 @@ test('extension loads the bundled stylesheet', async () => {
 
     assert.match(source, /theme\.load_stylesheet\(stylesheet\)/);
 });
+
+test('extension unloads the stylesheet on disable', async () => {
+    const source = await readFile(new URL('../src/extension.ts', import.meta.url), 'utf8');
+
+    assert.match(source, /theme\.unload_stylesheet\(this\.\#stylesheet\)/);
+});
