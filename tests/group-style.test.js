@@ -53,3 +53,9 @@ test('group transition only covers surface colors', async () => {
 
     assert.match(stylesheet, /transition-property:\s*background-color,\s*border-color/);
 });
+
+test('group surface uses a compact radius', async () => {
+    const stylesheet = await readFile(new URL('../stylesheet.css', import.meta.url), 'utf8');
+
+    assert.match(stylesheet, /border-radius:\s*10px/);
+});
