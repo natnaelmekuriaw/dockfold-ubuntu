@@ -33,3 +33,9 @@ test('the synthetic coordinate round-trips through the native slot calculation',
         }
     }
 });
+
+test('unallocated or inconsistent native geometry stays with the stock handler', () => {
+    for (const input of [[-1, 8, 400], [9, 8, 400], [1.5, 8, 400], [0, 0, 400],
+        [1, 8, 0], [1, 8, Infinity]])
+        assert.equal(nativeGapCoordinate(...input, false), null);
+});
