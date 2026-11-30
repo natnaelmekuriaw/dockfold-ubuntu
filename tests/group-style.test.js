@@ -29,3 +29,9 @@ test('group hover fill is only slightly stronger', async () => {
     assert.match(stylesheet, /background-color:\s*rgba\(255,\s*255,\s*255,\s*0\.08\)/);
     assert.match(stylesheet, /\.dockfold-group:hover[\s\S]*background-color:\s*rgba\(255,\s*255,\s*255,\s*0\.12\)/);
 });
+
+test('group hover border stays restrained', async () => {
+    const stylesheet = await readFile(new URL('../stylesheet.css', import.meta.url), 'utf8');
+
+    assert.match(stylesheet, /\.dockfold-group:hover[\s\S]*border-color:\s*rgba\(255,\s*255,\s*255,\s*0\.18\)/);
+});
