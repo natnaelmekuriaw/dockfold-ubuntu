@@ -3,6 +3,7 @@
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 10px;
     transition-duration: 120ms;
+    transition-property: background-color, border-color;
 }
 
 .dockfold-group:hover {
