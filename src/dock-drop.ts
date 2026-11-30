@@ -125,12 +125,13 @@ export class DockGroupDrop {
             return null;
 
         const stage = this.dock._box.apply_transform_to_point(new Graphene.Point3D({ x, y, z: 0 }));
-        const target = icons.find(icon => {
-            if (!icon.mapped || !icon.app || icon === dragged)
+        const isCenter = (actor: St.Widget) => {
+            if (!actor.mapped)
                 return false;
-            const [inside, localX, localY] = icon.transform_stage_point(stage.x, stage.y);
-            return inside && isGroupDropCenter(localX, localY, icon.width, icon.height, this.dock._isHorizontal);
-        });
+            const [inside, localX, localY] = actor.transform_stage_point(stage.x, stage.y);
+            return inside && isGroupDropCenter(localX, localY, actor.width, actor.height, this.dock._isHorizontal);
+        };
+        const target = icons.find(icon => icon !== dragged && icon.app && isCenter(icon));
         if (!target || !this.#favorites.isFavorite(target.app.get_id()) ||
             !this.settings.canAdd([target.app.get_id(), dragged.app.get_id()]))
             return null;
