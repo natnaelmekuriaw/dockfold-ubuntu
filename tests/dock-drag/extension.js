@@ -12,6 +12,7 @@ const SCHEMA = 'org.gnome.shell.extensions.dockfold';
 const FAVORITES = ['org.gnome.Nautilus.desktop', 'org.gnome.Calculator.desktop',
     'org.gnome.TextEditor.desktop', 'org.gnome.Yelp.desktop', 'org.gnome.Logs.desktop'];
 const EXISTING = ['fixture-tools', 'Tools', [FAVORITES[1], FAVORITES[3]]];
+const APPENDED = [...EXISTING[2], FAVORITES[4]];
 
 function assert(condition, message) {
     if (!condition)
@@ -103,6 +104,22 @@ function groupButton(dash) {
         .find(actor => actor.name === 'dockfold-group' && actor.accessible_name === EXISTING[1]);
 }
 
+async function verifyGroupContents(dash, icon) {
+    const group = await until(() => {
+        const actor = groupButton(dash);
+        return actor?.mapped && actor.has_allocation() && actor;
+    }, 'saved group did not appear');
+    const tiles = group.child.child.child.get_children();
+    equal(tiles.length, 3, 'preview size');
+    assert(APPENDED.every(id => !icon(id).mapped), 'group members still have separate visible icons');
+    group.emit('clicked', 1);
+    const popup = assert(Main.uiGroup.get_children().map(actor => actor._delegate)
+        .find(menu => menu?.actor?.name === 'dockfold-group-menu' && menu.isOpen), 'group popup did not open');
+    equal(popup.box.get_children().slice(1, 4).map(row => row.label.text),
+        APPENDED.map(id => icon(id).app.get_name()), 'popup membership order');
+    popup.close();
+}
+
 async function checkExistingGroup(dash, icon, groups, desktop, horizontal) {
     const pointer = new Pointer();
     const tile = await until(() => {
@@ -125,7 +142,20 @@ async function checkExistingGroup(dash, icon, groups, desktop, horizontal) {
     }
     equal(stored(), [EXISTING], 'cancelled append saved changes');
     equal(favoriteOrder(), FAVORITES, 'cancelled append moved favorites');
-    console.log('Drag test: cancelling over an existing group left settings unchanged');
+    await delay(300);
+
+    await pointer.begin(icon(FAVORITES[4]), horizontal);
+    try {
+        pointer.move(...point(tile, horizontal));
+        await until(hasCue, 'existing group did not accept a pinned app');
+    } finally {
+        pointer.release();
+    }
+    await until(() => stored()[0]?.[2].length === 3, 'dropping on a group did not save the app');
+    equal(stored(), [[EXISTING[0], EXISTING[1], APPENDED]], 'append changed the group identity or order');
+    equal(favoriteOrder(), FAVORITES, 'append reordered pinned apps');
+    await verifyGroupContents(dash, icon);
+    console.log('Drag test: a pinned app joined the existing group and appeared in its preview and popup');
 
 }
 
