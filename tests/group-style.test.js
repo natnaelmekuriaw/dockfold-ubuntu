@@ -126,3 +126,10 @@ test('group style checks remain runnable from the package scripts', async () => 
 
     assert.equal(packageJson.scripts['test:group-style'], 'node --test tests/group-style.test.js');
 });
+
+test('group idle surface avoids a heavy shadow', async () => {
+    const stylesheet = await readFile(new URL('../stylesheet.css', import.meta.url), 'utf8');
+    const baseStyle = stylesheet.split('.dockfold-group:hover', 1)[0];
+
+    assert.doesNotMatch(baseStyle, /box-shadow:/);
+});
