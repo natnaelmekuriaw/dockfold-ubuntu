@@ -113,3 +113,10 @@ test('group previews continue to follow dock icon size', async () => {
 
     assert.match(source, /style:\s*`width:\s*\$\{size\}px; height:\s*\$\{size\}px;`/);
 });
+
+test('group buttons continue to fill their dock slot', async () => {
+    const source = await readFile(new URL('../src/group-view.ts', import.meta.url), 'utf8');
+
+    assert.match(source, /x_expand:\s*true/);
+    assert.match(source, /y_expand:\s*true/);
+});
