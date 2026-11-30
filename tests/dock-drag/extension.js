@@ -14,6 +14,7 @@ const FAVORITES = ['org.gnome.Nautilus.desktop', 'org.gnome.Calculator.desktop',
 const EXISTING = ['fixture-tools', 'Tools', [FAVORITES[1], FAVORITES[3]]];
 const APPENDED = [...EXISTING[2], FAVORITES[4]];
 const REORDERED = [FAVORITES[1], FAVORITES[0], ...FAVORITES.slice(2)];
+const TRAILING_REORDERED = [...REORDERED.filter(id => id !== FAVORITES[0]), FAVORITES[0]];
 
 function assert(condition, message) {
     if (!condition)
@@ -176,6 +177,22 @@ async function checkExistingGroup(dash, icon, groups, desktop, horizontal) {
     equal(stored(), [[EXISTING[0], EXISTING[1], APPENDED]], 'gap reorder changed group membership');
     console.log('Drag test: the native gap drop reordered favorites beside a collapsed group');
 
+    await delay(250);
+    await pointer.begin(icon(FAVORITES[0]), horizontal);
+    try {
+        pointer.move(...point(icon(FAVORITES[2]), horizontal, 0.9));
+        const placeholder = await until(() => dash._dragPlaceholder?.mapped && dash._dragPlaceholder,
+            'the trailing gap after hidden member slots did not show a native placeholder');
+        await delay(230);
+        pointer.move(...point(placeholder, horizontal));
+        await delay(100);
+    } finally {
+        pointer.release();
+    }
+    await until(() => favoriteOrder().at(-1) === FAVORITES[0], 'trailing gap did not move the app to the end');
+    equal(favoriteOrder(), TRAILING_REORDERED, 'favorite order after skipping hidden member slots');
+    equal(stored(), [[EXISTING[0], EXISTING[1], APPENDED]], 'trailing gap changed group membership');
+    console.log('Drag test: the trailing gap preserved the order of hidden group members');
 }
 
 export default class DockDragTest extends Extension {
