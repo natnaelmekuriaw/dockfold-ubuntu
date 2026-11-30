@@ -133,3 +133,9 @@ test('group idle surface avoids a heavy shadow', async () => {
 
     assert.doesNotMatch(baseStyle, /box-shadow:/);
 });
+
+test('extension loads the bundled stylesheet', async () => {
+    const source = await readFile(new URL('../src/extension.ts', import.meta.url), 'utf8');
+
+    assert.match(source, /theme\.load_stylesheet\(stylesheet\)/);
+});
