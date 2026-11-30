@@ -10,3 +10,9 @@ test('group icons use a restrained dock surface', async () => {
     assert.match(stylesheet, /border:\s*1px\s+solid\s+rgba\(255,\s*255,\s*255,\s*0\.12\)/);
     assert.match(stylesheet, /border-radius:\s*10px/);
 });
+
+test('group buttons retain the stock tile class', async () => {
+    const source = await readFile(new URL('../src/group-view.ts', import.meta.url), 'utf8');
+
+    assert.match(source, /style_class:\s*'overview-tile dockfold-group'/);
+});
