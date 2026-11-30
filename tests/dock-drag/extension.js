@@ -109,21 +109,23 @@ async function checkExistingGroup(dash, icon, groups, desktop, horizontal) {
         const actor = groupButton(dash);
         return actor?.mapped && actor.has_allocation() && actor;
     }, 'starting group tile did not appear');
+    const hasCue = () => tile.has_style_class_name('dockfold-drop-target');
     const stored = () => groups.get_value('groups').deep_unpack();
     const favoriteOrder = () => desktop.get_strv('favorite-apps');
 
     await pointer.begin(icon(FAVORITES[4]), horizontal);
     try {
         assert(tile.mapped && !icon(FAVORITES[3]).mapped, 'group expanded during the drag');
-        pointer.move(512, 200);
-        await delay(100);
+        pointer.move(...point(tile, horizontal));
+        await until(hasCue, 'existing group did not highlight on hover');
+        cancelDrag();
+        await until(() => !hasCue(), 'cancellation left the group highlighted');
     } finally {
         pointer.release();
     }
-    await delay(300);
-    equal(stored(), [EXISTING], 'drag outside the dock saved changes');
-    equal(favoriteOrder(), FAVORITES, 'drag outside the dock moved favorites');
-    console.log('Drag test: the existing group stayed collapsed while dragging');
+    equal(stored(), [EXISTING], 'cancelled append saved changes');
+    equal(favoriteOrder(), FAVORITES, 'cancelled append moved favorites');
+    console.log('Drag test: cancelling over an existing group left settings unchanged');
 
 }
 
