@@ -66,24 +66,29 @@ class Pointer {
     }
 
     async begin(source, horizontal) {
-        const [x, y] = point(source, horizontal);
         let started = false;
+        let pressed = false;
         const signal = Main.overview.connect('item-drag-begin', (_overview, item) => {
             started = item === source;
         });
         try {
-            this.move(x, y);
-            await until(() => {
+            const [x, y] = await until(() => {
+                if (!source.mapped || !source.has_allocation())
+                    return null;
+                const [x, y] = point(source, horizontal);
                 const picked = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y);
-                return picked && source.contains(picked);
+                return picked && source.contains(picked) ? [x, y] : null;
             }, 'the pointer source could not be picked');
+            this.move(x, y);
             await delay(80);
             this.button(Clutter.ButtonState.PRESSED);
+            pressed = true;
             await delay(60);
             this.move(x + (horizontal ? 32 : 0), y + (horizontal ? 0 : 32));
             await until(() => started, 'the pointer did not begin a native dock drag');
         } catch (error) {
-            this.release();
+            if (pressed)
+                this.release();
             throw error;
         } finally {
             Main.overview.disconnect(signal);
