@@ -13,3 +13,11 @@ test('the gaps before the first and after the last visible slot retain the outer
     assert.equal(visibleGapIndex(10, slots, 4, false), 0);
     assert.equal(visibleGapIndex(110, slots, 4, false), 4);
 });
+
+test('right-to-left gaps use the same favorite indices in descending screen order', () => {
+    const slots = [{ index: 0, center: 125 }, { index: 2, center: 75 }, { index: 5, center: 25 }];
+    assert.equal(visibleGapIndex(140, slots, 6, true), 0);
+    assert.equal(visibleGapIndex(100, slots, 6, true), 2);
+    assert.equal(visibleGapIndex(45, slots, 6, true), 5);
+    assert.equal(visibleGapIndex(10, slots, 6, true), 6);
+});
