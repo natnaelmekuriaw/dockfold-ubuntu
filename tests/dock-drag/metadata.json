@@ -1,0 +1,6 @@
+{
+  "name": "DockFold Drag Test",
+  "description": "Exercises group drops and native reordering in an isolated session",
+  "uuid": "dockfold-drag-test@local",
+  "shell-version": ["50"]
+}

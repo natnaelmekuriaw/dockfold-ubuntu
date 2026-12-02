@@ -32,6 +32,11 @@ Community Snap apps. A group appears on the primary dock when all of its apps
 are installed and pinned. Click the group to launch or focus an app, or choose
 **Ungroup** to restore its individual icons and remove the saved group.
 
+Drag an ungrouped pinned app onto the highlighted center of another ungrouped
+pinned app to save a group. The drop target is listed first in the group.
+Drop between icons or near their leading or trailing edges to reorder them
+using the dock's normal placeholder. Press Escape to cancel.
+
 To create another group, pin the apps, then open **DockFold → Preferences** in
 the GNOME Extensions app. Enter a name and choose at least two pinned apps.
 Each app can belong to one group. Groups are saved in GSettings and remain
@@ -58,6 +63,18 @@ The test starts a headless session with a private D-Bus and in-memory settings.
 It checks that an appended slot is allocated, survives dock refreshes, and is
 removed cleanly while the stock icons and favorites retain their order. The
 test extension is separate from the DockFold package.
+
+Run the drop-zone checks and the pointer drag test with:
+
+```sh
+npm run test:drop-zone
+bash tests/dock-drag/run.sh dist/dockfold@natnaelmekuriaw.github.io.shell-extension.zip
+```
+
+The pointer test uses the packaged extension and an isolated dock to verify
+center drops, gap reordering, cancellation, and restoration of the native
+drag handlers on disable. It defaults to a left dock. Pass `bottom` after the
+bundle path to exercise the horizontal layout.
 
 ### License
 

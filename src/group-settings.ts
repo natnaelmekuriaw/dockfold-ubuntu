@@ -39,10 +39,16 @@ export class GroupSettings {
         return groups;
     }
 
+    canAdd(appIds: readonly string[]): boolean {
+        const members = uniqueAppIds(appIds);
+        return this.settings.is_writable(GROUPS_KEY) && members.length >= 2 &&
+            !this.read().some(group => group.appIds.some(id => members.includes(id)));
+    }
+
     add(name: string, appIds: readonly string[]): boolean {
         const label = name.trim();
         const members = uniqueAppIds(appIds);
-        if (!label || members.length < 2 || this.read().some(group => group.appIds.some(id => members.includes(id))))
+        if (!label || !this.canAdd(members))
             return false;
 
         const groups = this.#readStored();

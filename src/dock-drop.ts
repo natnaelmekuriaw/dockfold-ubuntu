@@ -1,0 +1,163 @@
+import type Clutter from 'gi://Clutter';
+import Graphene from 'gi://Graphene';
+import type Shell from 'gi://Shell';
+import type St from 'gi://St';
+import { getAppFavorites } from 'resource:///org/gnome/shell/ui/appFavorites.js';
+import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import { isGroupDropCenter } from './drop-zone.js';
+import type { GroupSettings } from './group-settings.js';
+
+const TARGET_STYLE = 'dockfold-drop-target';
+
+interface DockIcon extends St.Widget {
+    readonly app: Shell.App;
+}
+
+type DropHandler<T> = (source: unknown, actor: Clutter.Actor, x: number, y: number, time: number) => T;
+
+export interface DockDropHost {
+    readonly _box: St.BoxLayout;
+    readonly _isHorizontal: boolean;
+    readonly _dragPlaceholder: { readonly child: Clutter.Actor } | null;
+    getAppIcons(): DockIcon[];
+    handleDragOver: DropHandler<DND.DragMotionResult>;
+    acceptDrop: DropHandler<boolean>;
+}
+
+function installMethod<K extends 'handleDragOver' | 'acceptDrop'>(
+    dock: DockDropHost, key: K, handler: DockDropHost[K],
+): () => void {
+    const descriptor = Object.getOwnPropertyDescriptor(dock, key);
+    dock[key] = handler;
+    return () => {
+        if (dock[key] !== handler)
+            return;
+        if (descriptor)
+            Object.defineProperty(dock, key, descriptor);
+        else
+            delete (dock as Partial<DockDropHost>)[key];
+    };
+}
+
+function untilDestroyed(actor: Clutter.Actor, undo: () => void): () => void {
+    let destroyed = false;
+    const signal = actor.connect('destroy', () => { destroyed = true; });
+    return () => {
+        if (destroyed)
+            return;
+        actor.disconnect(signal);
+        undo();
+    };
+}
+
+export class DockGroupDrop {
+    readonly #favorites = getAppFavorites();
+    readonly #restore: (() => void)[];
+    readonly #monitor: DND.DragMonitor;
+    #active = false;
+    #highlighted: DockIcon | null = null;
+    #undoHighlight: (() => void) | null = null;
+    #hiddenPlaceholder: Clutter.Actor | null = null;
+    #undoPlaceholder: (() => void) | null = null;
+
+    constructor(private readonly dock: DockDropHost, private readonly settings: GroupSettings) {
+        const nativeMotion = dock.handleDragOver.bind(dock);
+        const nativeDrop = dock.acceptDrop.bind(dock);
+        this.#restore = [
+            installMethod(dock, 'handleDragOver', (...args) => {
+                const [source, , x, y] = args;
+                const pair = this.#getPair(source, x, y);
+                this.#setFeedback(pair?.target ?? null);
+                return pair ? DND.DragMotionResult.COPY_DROP : nativeMotion(...args);
+            }),
+            installMethod(dock, 'acceptDrop', (...args) => {
+                const [source, , x, y] = args;
+                const pair = this.#getPair(source, x, y);
+                this.#setFeedback(null);
+                if (!pair)
+                    return nativeDrop(...args);
+
+                const { target, dragged } = pair;
+                const name = `${target.app.get_name()} + ${dragged.app.get_name()}`;
+                if (!this.settings.add(name, [target.app.get_id(), dragged.app.get_id()]))
+                    Main.notify('DockFold', 'Could not save the new group.');
+                return true;
+            }),
+        ];
+        this.#monitor = { dragMotion: event => {
+            if (!event.targetActor || !dock._box.contains(event.targetActor))
+                this.#setFeedback(null);
+            return DND.DragMotionResult.CONTINUE;
+        } };
+    }
+
+    start(): void {
+        if (this.#active)
+            return;
+        this.#active = true;
+        DND.addDragMonitor(this.#monitor);
+    }
+
+    end(): void {
+        if (!this.#active)
+            return;
+        this.#active = false;
+        DND.removeDragMonitor(this.#monitor);
+        this.#setFeedback(null);
+    }
+
+    destroy(): void {
+        this.end();
+        for (const restore of this.#restore)
+            restore();
+    }
+
+    #getPair(source: unknown, x: number, y: number): { target: DockIcon; dragged: DockIcon } | null {
+        if (!this.#active || !this.dock._box.mapped || ![x, y].every(Number.isFinite))
+            return null;
+
+        const icons = this.dock.getAppIcons();
+        const dragged = icons.find(icon => icon === source);
+        if (!dragged?.app || !this.#favorites.isFavorite(dragged.app.get_id()))
+            return null;
+
+        const stage = this.dock._box.apply_transform_to_point(new Graphene.Point3D({ x, y, z: 0 }));
+        const target = icons.find(icon => {
+            if (!icon.mapped || !icon.app || icon === dragged)
+                return false;
+            const [inside, localX, localY] = icon.transform_stage_point(stage.x, stage.y);
+            return inside && isGroupDropCenter(localX, localY, icon.width, icon.height, this.dock._isHorizontal);
+        });
+        if (!target || !this.#favorites.isFavorite(target.app.get_id()) ||
+            !this.settings.canAdd([target.app.get_id(), dragged.app.get_id()]))
+            return null;
+
+        return { target, dragged };
+    }
+
+    #setFeedback(target: DockIcon | null): void {
+        if (target !== this.#highlighted) {
+            this.#undoHighlight?.();
+            this.#undoHighlight = null;
+            this.#highlighted = target;
+            if (target) {
+                target.add_style_class_name(TARGET_STYLE);
+                this.#undoHighlight = untilDestroyed(target, () => target.remove_style_class_name(TARGET_STYLE));
+            }
+        }
+
+        // Keep the placeholder's allocation stable while switching to the group cue.
+        const placeholder = target ? this.dock._dragPlaceholder?.child ?? null : null;
+        if (placeholder !== this.#hiddenPlaceholder) {
+            this.#undoPlaceholder?.();
+            this.#undoPlaceholder = null;
+            this.#hiddenPlaceholder = placeholder;
+            if (placeholder) {
+                const previous = placeholder.opacity;
+                placeholder.opacity = 0;
+                this.#undoPlaceholder = untilDestroyed(placeholder, () => { placeholder.opacity = previous; });
+            }
+        }
+    }
+}
