@@ -1,0 +1,15 @@
+{
+  "name": "dockfold",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "tsc && cp metadata.json dist/",
+    "pack:extension": "npm run build && gnome-extensions pack --force --out-dir=dist dist"
+  },
+  "devDependencies": {
+    "@girs/gnome-shell": "50.0.4",
+    "typescript": "5.9.3"
+  }
+}

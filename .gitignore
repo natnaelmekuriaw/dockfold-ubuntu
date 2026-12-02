@@ -1,2 +1,7 @@
 # md files
 PROJECT_BRIEF.md
+ARCHITECTURE.md
+
+# builds and packages
+/dist/
+/node_modules/
