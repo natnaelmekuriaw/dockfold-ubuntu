@@ -1,0 +1,6 @@
+{
+  "name": "DockFold Slot Test",
+  "description": "Temporary slot test for Ubuntu Dock 105",
+  "uuid": "dockfold-slot-test@natnaelmekuriaw.github.io",
+  "shell-version": ["50"]
+}
