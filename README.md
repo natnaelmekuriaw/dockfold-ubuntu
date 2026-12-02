@@ -27,11 +27,16 @@ TypeScript · GJS · GNOME Shell · GSettings
 ### Development
 
 The first target is Ubuntu 26.04 LTS with GNOME Shell 50 and Ubuntu Dock 105.
-The development preview shows Postman and IntelliJ IDEA Community as one
-**Development** group when both Snap apps are pinned on the primary dock.
-Click the group to launch or focus either app. Disabling DockFold restores
-the individual icons in their original order. See [Architecture](ARCHITECTURE.md)
-for the integration plan.
+DockFold starts with a **Development** group for the Postman and IntelliJ IDEA
+Community Snap apps. A group appears on the primary dock when all of its apps
+are installed and pinned. Click the group to launch or focus an app, or choose
+**Ungroup** to restore its individual icons and remove the saved group.
+
+To create another group, pin the apps, then open **DockFold → Preferences** in
+the GNOME Extensions app. Enter a name and choose at least two pinned apps.
+Each app can belong to one group. Groups are saved in GSettings and remain
+saved when DockFold is disabled. See [Architecture](ARCHITECTURE.md) for the
+integration plan.
 
 ```sh
 npm ci
@@ -39,7 +44,7 @@ npm run check
 npm run pack:extension
 ```
 
-The pack command uses `gnome-extensions` and creates
+The pack command uses `glib-compile-schemas` and `gnome-extensions` and creates
 `dist/dockfold@natnaelmekuriaw.github.io.shell-extension.zip`. Test development
 builds in an isolated GNOME session.
 

@@ -5,11 +5,6 @@ import { PopupAnimation } from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
-export interface AppGroup {
-    name: string;
-    appIds: readonly string[];
-}
-
 export class GroupView {
     #button: St.Button | null;
     readonly #preview: St.Bin;
@@ -17,7 +12,8 @@ export class GroupView {
 
     constructor(
         anchor: Clutter.Actor, name: string, apps: readonly Shell.App[],
-        side: St.Side, onMenuStateChanged: (open: boolean) => void,
+        side: St.Side, menuManager: PopupMenu.PopupMenuManager,
+        onMenuStateChanged: (open: boolean) => void, onUngroup: () => void,
     ) {
         this.#apps = apps.slice(0, 4);
         this.#preview = new St.Bin({ style_class: 'overview-icon' });
@@ -42,6 +38,8 @@ export class GroupView {
                 Main.overview.hide();
             }, app.get_icon());
         }
+        menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        menu.addAction('Ungroup', onUngroup);
         menu.connect('open-state-changed', (_menu, open) => {
             // Allocate while the source is still mounted, even if the dock refreshes this frame.
             if (open)
@@ -50,7 +48,6 @@ export class GroupView {
         });
         menu.actor.hide();
         Main.layoutManager.addTopChrome(menu.actor);
-        const menuManager = new PopupMenu.PopupMenuManager(button);
         menuManager.addMenu(menu);
         button.connect('clicked', () => menu.toggle());
         button.connect('destroy', () => {

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.dockfold" path="/org/gnome/shell/extensions/dockfold/">
+    <key name="groups" type="a(ssas)">
+      <default>[
+        ('development', 'Development', ['postman_postman.desktop', 'intellij-idea-community_intellij-idea-community.desktop'])
+      ]</default>
+      <summary>Saved dock groups</summary>
+      <description>Ordered groups stored as a group ID, name, and ordered list of application desktop IDs.</description>
+    </key>
+  </schema>
+</schemalist>

@@ -4,7 +4,9 @@ import St from 'gi://St';
 import { getAppFavorites } from 'resource:///org/gnome/shell/ui/appFavorites.js';
 import { DashItemContainer } from 'resource:///org/gnome/shell/ui/dash.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { type AppGroup, GroupView } from './group-view.js';
+import { PopupMenuManager } from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import type { AppGroup, GroupSettings } from './group-settings.js';
+import { GroupView } from './group-view.js';
 
 const DOCK_UUID = 'ubuntu-dock@ubuntu.com';
 const DOCK_VERSION = 105;
@@ -29,38 +31,48 @@ interface AppItem extends DashItemContainer {
     child: St.Widget & { app: Shell.App };
 }
 
-interface ActiveGroup {
+interface GroupPlacement {
+    group: AppGroup;
     anchor: AppItem;
-    member: AppItem;
-    anchorWasVisible: boolean;
-    memberWasVisible: boolean;
+    items: AppItem[];
+}
+
+interface ActiveGroup extends GroupPlacement {
+    originalVisibility: boolean[];
     view: GroupView;
 }
 
 class GroupSlot {
     readonly #dash: DockDash;
-    readonly #group: AppGroup;
+    readonly #settings: GroupSettings;
     readonly #favorites = getAppFavorites();
+    readonly #menuManager: PopupMenuManager;
     readonly #disconnect: (() => void)[] = [];
-    #active: ActiveGroup | null = null;
+    readonly #active = new Map<string, ActiveGroup>();
+    #openMenus = 0;
     #syncSource = 0;
     #dragging = false;
     #destroyed = false;
 
-    constructor(dash: DockDash, group: AppGroup) {
+    constructor(dash: DockDash, settings: GroupSettings) {
         this.#dash = dash;
-        this.#group = group;
+        this.#settings = settings;
+        this.#menuManager = new PopupMenuManager(dash);
 
         const sync = () => this.#queueSync();
         const box = dash._box;
         const childAdded = box.connect('child-added', sync);
         const childRemoved = box.connect('child-removed', sync);
         const favoriteChanged = this.#favorites.connect('changed', sync);
-        const sizeChanged = dash.connect('icon-size-changed', () => this.#active?.view.setIconSize(dash.iconSize));
+        const groupsChanged = settings.connectChanged(sync);
+        const sizeChanged = dash.connect('icon-size-changed', () => {
+            for (const { view } of this.#active.values())
+                view.setIconSize(dash.iconSize);
+        });
         const destroyed = dash.connect('destroy', () => this.destroy(false));
         const dragBegin = Main.overview.connect('item-drag-begin', () => {
             this.#dragging = true;
-            this.#removeGroup();
+            this.#removeAllGroups();
         });
         const endDrag = () => {
             this.#dragging = false;
@@ -72,6 +84,7 @@ class GroupSlot {
             () => box.disconnect(childAdded),
             () => box.disconnect(childRemoved),
             () => this.#favorites.disconnect(favoriteChanged),
+            () => settings.disconnect(groupsChanged),
             () => dash.disconnect(sizeChanged),
             () => dash.disconnect(destroyed),
             () => Main.overview.disconnect(dragBegin),
@@ -94,56 +107,95 @@ class GroupSlot {
     }
 
     #sync(): void {
-        const { appIds, name } = this.#group;
-        if (this.#dragging || !appIds.every(id => this.#favorites.isFavorite(id))) {
-            this.#removeGroup();
+        if (this.#dragging)
             return;
-        }
 
-        const slots = this.#dash._box.get_children().filter((actor): actor is AppItem => {
+        const placements = this.#getPlacements();
+        for (const [id, active] of this.#active) {
+            const next = placements.get(id);
+            if (next && active.group.name === next.group.name && active.anchor === next.anchor &&
+                active.items.length === next.items.length && active.items.every((item, index) => item === next.items[index])) {
+                placements.delete(id);
+            } else {
+                this.#removeGroup(active);
+            }
+        }
+        for (const placement of placements.values())
+            this.#showGroup(placement);
+    }
+
+    #getPlacements(): Map<string, GroupPlacement> {
+        const byAppId = new Map<string, { item: AppItem; index: number } | null>();
+        for (const [index, actor] of this.#dash._box.get_children().entries()) {
             if (!(actor instanceof DashItemContainer) || actor.animatingOut)
-                return false;
-            const appId = (actor.child as AppItem['child'] | null)?.app?.get_id();
-            return appId !== undefined && appIds.includes(appId);
-        });
-        const [anchor, member] = slots;
-        if (slots.length !== 2 || anchor.child.app === member.child.app) {
-            this.#removeGroup();
-            return;
+                continue;
+            const item = actor as AppItem;
+            const appId = item.child?.app?.get_id();
+            if (appId)
+                byAppId.set(appId, byAppId.has(appId) ? null : { item, index });
         }
-        if (this.#active?.anchor === anchor && this.#active.member === member)
-            return;
 
-        this.#removeGroup();
-        const apps = appIds.map(id => anchor.child.app.get_id() === id ? anchor.child.app : member.child.app);
-        const view = new GroupView(anchor, name, apps, this.#dash._position, open => {
-            this.#dash.emit(open ? 'menu-opened' : 'menu-closed');
-        });
-        this.#active = {
-            anchor, member, view,
-            anchorWasVisible: anchor.child.visible,
-            memberWasVisible: member.visible,
-        };
+        const placements = new Map<string, GroupPlacement>();
+        for (const group of this.#settings.read()) {
+            if (!group.appIds.every(id => this.#favorites.isFavorite(id)))
+                continue;
+            const slots = group.appIds.map(id => byAppId.get(id));
+            if (!slots.every(slot => slot != null))
+                continue;
+
+            const anchor = slots.reduce((first, slot) => slot.index < first.index ? slot : first).item;
+            placements.set(group.id, { group, anchor, items: slots.map(slot => slot.item) });
+        }
+        return placements;
+    }
+
+    #showGroup(placement: GroupPlacement): void {
+        const { group, anchor, items } = placement;
+        const originalVisibility = items.map(item => item === anchor ? item.child.visible : item.visible);
+        const view = new GroupView(
+            anchor, group.name, items.map(item => item.child.app), this.#dash._position, this.#menuManager,
+            open => this.#onMenuStateChanged(open), () => {
+                if (!this.#settings.remove(group.id))
+                    Main.notify('DockFold', 'Could not remove the saved group.');
+            },
+        );
+        this.#active.set(group.id, { ...placement, originalVisibility, view });
         view.setIconSize(this.#dash.iconSize);
         // Keep the stock slots in the child list so the dock still reconciles app order.
         anchor.child.hide();
-        member.visible = false;
+        for (const item of items) {
+            if (item !== anchor)
+                item.visible = false;
+        }
     }
 
-    #removeGroup(restore = true): void {
-        const active = this.#active;
-        this.#active = null;
-        if (!active)
+    #onMenuStateChanged(open: boolean): void {
+        const hadOpenMenu = this.#openMenus > 0;
+        this.#openMenus += open ? 1 : -1;
+        if (hadOpenMenu !== (this.#openMenus > 0))
+            this.#dash.emit(open ? 'menu-opened' : 'menu-closed');
+    }
+
+    #removeGroup(active: ActiveGroup, restore = true): void {
+        this.#active.delete(active.group.id);
+        active.view.destroy();
+        if (!restore)
             return;
 
-        active.view.destroy();
-        if (restore) {
-            const items = this.#dash._box.get_children();
-            if (items.includes(active.anchor))
-                active.anchor.child.visible = active.anchorWasVisible;
-            if (items.includes(active.member))
-                active.member.visible = active.memberWasVisible;
+        const stockItems = new Set(this.#dash._box.get_children());
+        for (const [index, item] of active.items.entries()) {
+            if (!stockItems.has(item))
+                continue;
+            if (item === active.anchor)
+                item.child.visible = active.originalVisibility[index];
+            else
+                item.visible = active.originalVisibility[index];
         }
+    }
+
+    #removeAllGroups(restore = true): void {
+        for (const active of this.#active.values())
+            this.#removeGroup(active, restore);
     }
 
     destroy(restore = true): void {
@@ -154,12 +206,12 @@ class GroupSlot {
             GLib.source_remove(this.#syncSource);
         for (const disconnect of this.#disconnect.splice(0))
             disconnect();
-        this.#removeGroup(restore);
+        this.#removeAllGroups(restore);
     }
 }
 
 export class UbuntuDock {
-    readonly #group: AppGroup;
+    readonly #settings: GroupSettings;
     readonly #stateChanged: number;
     #module: DockModule | null = null;
     #manager: DockManager | null = null;
@@ -167,8 +219,8 @@ export class UbuntuDock {
     #slot: GroupSlot | null = null;
     #destroyed = false;
 
-    constructor(group: AppGroup, onError: (error: unknown) => void) {
-        this.#group = group;
+    constructor(settings: GroupSettings, onError: (error: unknown) => void) {
+        this.#settings = settings;
         this.#stateChanged = Main.extensionManager.connect('extension-state-changed', (_manager, extension) => {
             if (extension.uuid === DOCK_UUID)
                 this.#syncManager();
@@ -207,7 +259,7 @@ export class UbuntuDock {
     #bindPrimaryDock(): void {
         this.#slot?.destroy();
         const dash = this.#manager?.mainDock?.dash;
-        this.#slot = dash?._box instanceof St.BoxLayout ? new GroupSlot(dash, this.#group) : null;
+        this.#slot = dash?._box instanceof St.BoxLayout ? new GroupSlot(dash, this.#settings) : null;
     }
 
     destroy(): void {
