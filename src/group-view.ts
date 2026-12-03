@@ -45,6 +45,10 @@ export class GroupView {
                 Main.overview.hide();
             }, app.get_icon());
         }
+        menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem('Manage Group'));
+        this.#addRenameAction(menu, name, onRename);
+        this.#addReorderMenu(menu, apps, onMoveApp);
+        this.#addRemoveMenu(menu, apps, onRemoveApp);
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         menu.addAction('Ungroup', onUngroup);
         menu.connect('open-state-changed', (_menu, open) => {
