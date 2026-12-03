@@ -178,8 +178,6 @@ class GroupSlot {
                     Main.notify('DockFold', 'Could not remove the saved group.');
             },
             name => this.#settings.rename(group.id, name),
-            (appId, direction) => this.#settings.moveMember(group.id, appId, direction),
-            appId => this.#settings.removeMember(group.id, appId),
         );
         this.#active.set(group.id, { ...placement, originalVisibility, view });
         view.setIconSize(this.#dash.iconSize);
