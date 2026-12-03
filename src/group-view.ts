@@ -77,6 +77,17 @@ export class GroupView {
             this.#menu.close(PopupAnimation.NONE);
     }
 
+    #addRenameAction(
+        menu: PopupMenu.PopupMenu,
+        name: string,
+        onRename: (name: string) => boolean,
+    ): void {
+        menu.addAction('Rename…', () => {
+            menu.close();
+            this.#showRenameDialog(name, onRename);
+        });
+    }
+
     #showRenameDialog(name: string, onRename: (name: string) => boolean): void {
         const dialog = new ModalDialog.ModalDialog();
         const content = new Dialog.MessageDialogContent({
