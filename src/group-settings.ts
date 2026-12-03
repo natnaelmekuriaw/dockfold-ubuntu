@@ -104,6 +104,27 @@ export class GroupSettings {
         return this.#write(groups);
     }
 
+    moveMember(groupId: string, appId: string, direction: -1 | 1): boolean {
+        if (!this.settings.is_writable(GROUPS_KEY))
+            return false;
+
+        const groups = this.#readStored();
+        const matches = groups.flatMap(([id], index) => id === groupId ? [index] : []);
+        if (matches.length !== 1 || !this.#validate(groups).some(group => group.id === groupId))
+            return false;
+
+        const index = matches[0];
+        const [id, name, appIds] = groups[index];
+        const appIndex = appIds.indexOf(appId);
+        const nextIndex = appIndex + direction;
+        if (appIndex === -1 || nextIndex < 0 || nextIndex >= appIds.length)
+            return false;
+
+        [appIds[appIndex], appIds[nextIndex]] = [appIds[nextIndex], appIds[appIndex]];
+        groups[index] = [id, name, appIds];
+        return this.#write(groups);
+    }
+
     canAppend(groupId: string, appId: string): boolean {
         return this.#appendIndex(this.#readStored(), groupId, appId) !== -1;
     }
