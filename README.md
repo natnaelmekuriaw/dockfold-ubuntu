@@ -31,9 +31,9 @@ DockFold starts with a **Development** group for the Postman and IntelliJ IDEA
 Community Snap apps. A group appears on the primary dock when all of its apps
 are installed and pinned. Click the group to launch or focus an app, or choose
 **Ungroup** to restore its individual icons and remove the saved group.
-The popup also lets you rename the group, move apps up or down in its saved
-order, and remove an individual app while keeping it pinned. The **Ungroup**
-action remains available to remove the whole group.
+The popup lets you rename the group, launch its apps, or choose **Ungroup** to
+remove the whole group. Preferences also lets you rename a group or remove an
+individual app while keeping it pinned.
 
 Removing a member from a two-app group dissolves the group and restores both
 app icons, since DockFold requires at least two members per group.

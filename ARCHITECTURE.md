@@ -49,7 +49,7 @@ drag cue.
 - **Group icon and popup** use GNOME Shell UI components for the preview,
   launching and activating apps, and popup positioning.
 - **Interactions** handle group management and drag-and-drop. The group popup
-  exposes rename, member reordering, individual removal, and ungroup actions.
+  exposes rename and ungroup actions; Preferences supports individual removal.
 
 The first integration test should insert one temporary slot, verify it survives
 a dock refresh, and remove it on disable. Only after that should the adapter
