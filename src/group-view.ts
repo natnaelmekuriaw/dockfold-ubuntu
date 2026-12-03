@@ -2,7 +2,9 @@ import Clutter from 'gi://Clutter';
 import type Shell from 'gi://Shell';
 import St from 'gi://St';
 import { PopupAnimation } from 'resource:///org/gnome/shell/ui/boxpointer.js';
+import * as Dialog from 'resource:///org/gnome/shell/ui/dialog.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 export class GroupView {
@@ -73,6 +75,39 @@ export class GroupView {
     closeMenu(): void {
         if (this.#button)
             this.#menu.close(PopupAnimation.NONE);
+    }
+
+    #showRenameDialog(name: string, onRename: (name: string) => boolean): void {
+        const dialog = new ModalDialog.ModalDialog();
+        const content = new Dialog.MessageDialogContent({
+            title: 'Rename group',
+            description: 'Choose a new name for this group.',
+        });
+        const entry = new St.Entry({
+            text: name,
+            hint_text: 'Group name',
+            can_focus: true,
+            style: 'min-width: 320px;',
+        });
+        dialog.contentLayout.add_child(content);
+        dialog.contentLayout.add_child(entry);
+        dialog.setButtons([
+            { label: 'Cancel', action: () => dialog.close(), key: Clutter.KEY_Escape },
+            {
+                label: 'Save',
+                action: () => {
+                    if (!onRename(entry.text)) {
+                        Main.notify('DockFold', 'Enter a group name before saving.');
+                        return;
+                    }
+                    dialog.close();
+                },
+                key: Clutter.KEY_Return,
+                default: true,
+            },
+        ]);
+        dialog.setInitialKeyFocus(entry);
+        dialog.open();
     }
 
     setIconSize(size: number): void {
