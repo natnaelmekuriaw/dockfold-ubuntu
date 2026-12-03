@@ -111,6 +111,21 @@ export class GroupView {
         menu.addMenuItem(reorder);
     }
 
+    #addRemoveMenu(
+        menu: PopupMenu.PopupMenu,
+        apps: readonly Shell.App[],
+        onRemoveApp: (appId: string) => boolean,
+    ): void {
+        const removeApp = new PopupMenu.PopupSubMenuMenuItem('Remove App…');
+        for (const app of apps) {
+            removeApp.menu.addAction(app.get_name(), () => {
+                if (!onRemoveApp(app.get_id()))
+                    Main.notify('DockFold', 'Could not remove the app from its group.');
+            }, app.get_icon());
+        }
+        menu.addMenuItem(removeApp);
+    }
+
     #showRenameDialog(name: string, onRename: (name: string) => boolean): void {
         const dialog = new ModalDialog.ModalDialog();
         const content = new Dialog.MessageDialogContent({
