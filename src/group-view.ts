@@ -15,6 +15,9 @@ export class GroupView {
         anchor: Clutter.Actor, name: string, apps: readonly Shell.App[],
         side: St.Side, menuManager: PopupMenu.PopupMenuManager,
         onMenuStateChanged: (open: boolean) => void, onUngroup: () => void,
+        onRename: (name: string) => boolean,
+        onMoveApp: (appId: string, direction: -1 | 1) => boolean,
+        onRemoveApp: (appId: string) => boolean,
     ) {
         this.#apps = apps.slice(0, 4);
         this.#preview = new St.Bin({ style_class: 'overview-icon' });
