@@ -34,6 +34,10 @@ need to be reconciled before distribution.
 
 ## Module boundaries
 
+Grouped dock icons use a low-contrast rounded surface for idle state. Hover and
+focus may raise contrast slightly, while the accent outline remains the active
+drag cue.
+
 - **Extension lifecycle** owns startup, shutdown, and cleanup for each enable
   cycle. Start with only the GNOME Shell entry point.
 - **Dock adapter** owns version-specific access, detects missing or unsupported
