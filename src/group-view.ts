@@ -88,6 +88,27 @@ export class GroupView {
         });
     }
 
+    #addReorderMenu(
+        menu: PopupMenu.PopupMenu,
+        apps: readonly Shell.App[],
+        onMoveApp: (appId: string, direction: -1 | 1) => boolean,
+    ): void {
+        const reorder = new PopupMenu.PopupSubMenuMenuItem('Reorder Apps');
+        for (const app of apps) {
+            const appItem = new PopupMenu.PopupSubMenuMenuItem(app.get_name());
+            appItem.menu.addAction('Move Up', () => {
+                if (!onMoveApp(app.get_id(), -1))
+                    Main.notify('DockFold', 'Could not move the app up.');
+            });
+            appItem.menu.addAction('Move Down', () => {
+                if (!onMoveApp(app.get_id(), 1))
+                    Main.notify('DockFold', 'Could not move the app down.');
+            });
+            reorder.menu.addMenuItem(appItem);
+        }
+        menu.addMenuItem(reorder);
+    }
+
     #showRenameDialog(name: string, onRename: (name: string) => boolean): void {
         const dialog = new ModalDialog.ModalDialog();
         const content = new Dialog.MessageDialogContent({
