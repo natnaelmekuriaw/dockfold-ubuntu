@@ -94,16 +94,18 @@ export class GroupView {
         onMoveApp: (appId: string, direction: -1 | 1) => boolean,
     ): void {
         const reorder = new PopupMenu.PopupSubMenuMenuItem('Reorder Apps');
-        for (const app of apps) {
+        for (const [index, app] of apps.entries()) {
             const appItem = new PopupMenu.PopupSubMenuMenuItem(app.get_name());
-            appItem.menu.addAction('Move Up', () => {
+            const moveUp = appItem.menu.addAction('Move Up', () => {
                 if (!onMoveApp(app.get_id(), -1))
                     Main.notify('DockFold', 'Could not move the app up.');
             });
-            appItem.menu.addAction('Move Down', () => {
+            moveUp.setSensitive(index > 0);
+            const moveDown = appItem.menu.addAction('Move Down', () => {
                 if (!onMoveApp(app.get_id(), 1))
                     Main.notify('DockFold', 'Could not move the app down.');
             });
+            moveDown.setSensitive(index < apps.length - 1);
             reorder.menu.addMenuItem(appItem);
         }
         menu.addMenuItem(reorder);
