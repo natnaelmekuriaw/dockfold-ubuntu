@@ -49,11 +49,31 @@ export default class DockFoldPreferences extends ExtensionPreferences {
             for (const group of groups) {
                 const apps = group.appIds.map(id => GioUnix.DesktopAppInfo.new(id)?.get_name() ?? id);
                 const row = new Adw.ActionRow({ title: group.name, subtitle: apps.join(', '), use_markup: false });
+                const rename = new Gtk.Button({ label: 'Rename', valign: Gtk.Align.CENTER });
+                rename.connect('clicked', () => {
+                    const entry = new Adw.EntryRow({ title: 'Group name', text: group.name });
+                    const dialog = new Adw.AlertDialog({
+                        heading: 'Rename group',
+                        body: 'Choose a new name for this group.',
+                        extra_child: entry,
+                        default_response: 'rename',
+                    });
+                    dialog.add_response('cancel', 'Cancel');
+                    dialog.add_response('rename', 'Rename');
+                    dialog.set_response_appearance('rename', Adw.ResponseAppearance.SUGGESTED);
+                    void dialog.choose(window, null).then(response => {
+                        if (response !== 'rename')
+                            return;
+                        if (!settings.rename(group.id, entry.text))
+                            window.add_toast(new Adw.Toast({ title: 'Could not rename the group' }));
+                    });
+                });
                 const ungroup = new Gtk.Button({ label: 'Ungroup', valign: Gtk.Align.CENTER });
                 ungroup.connect('clicked', () => {
                     if (!settings.remove(group.id))
                         window.add_toast(new Adw.Toast({ title: 'Could not remove the group' }));
                 });
+                row.add_suffix(rename);
                 row.add_suffix(ungroup);
                 saved.add(row);
                 savedRows.push(row);
