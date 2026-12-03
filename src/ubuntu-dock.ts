@@ -5,7 +5,7 @@ import { getAppFavorites } from 'resource:///org/gnome/shell/ui/appFavorites.js'
 import { DashItemContainer } from 'resource:///org/gnome/shell/ui/dash.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { PopupMenuManager } from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import { DockGroupDrop, type DockDropHost } from './dock-drop.js';
+import { DockGroupDrop, type DockDropHost, type GroupDropTarget } from './dock-drop.js';
 import type { AppGroup, GroupSettings } from './group-settings.js';
 import { GroupView } from './group-view.js';
 
@@ -59,7 +59,7 @@ class GroupSlot {
         this.#dash = dash;
         this.#settings = settings;
         this.#menuManager = new PopupMenuManager(dash);
-        this.#groupDrop = new DockGroupDrop(dash, settings);
+        this.#groupDrop = new DockGroupDrop(dash, settings, () => this.#dropTargets());
 
         const sync = () => this.#queueSync();
         const box = dash._box;
@@ -72,9 +72,14 @@ class GroupSlot {
                 view.setIconSize(dash.iconSize);
         });
         const destroyed = dash.connect('destroy', () => this.destroy(false));
-        const dragBegin = Main.overview.connect('item-drag-begin', () => {
+        const dragBegin = Main.overview.connect('item-drag-begin', (_overview, source) => {
             this.#dragging = true;
-            this.#removeAllGroups();
+            if (this.#groupDrop.isPinnedDockSource(source)) {
+                for (const { view } of this.#active.values())
+                    view.closeMenu();
+            } else {
+                this.#removeAllGroups();
+            }
             this.#groupDrop.start();
         });
         const endDrag = () => {
@@ -96,6 +101,16 @@ class GroupSlot {
             () => Main.overview.disconnect(dragCancelled),
         );
         this.#queueSync();
+    }
+
+    #dropTargets(): GroupDropTarget[] {
+        const targets: GroupDropTarget[] = [];
+        for (const { group, view } of this.#active.values()) {
+            const actor = view.dropActor;
+            if (actor?.mapped)
+                targets.push({ id: group.id, actor });
+        }
+        return targets;
     }
 
     #queueSync(): void {

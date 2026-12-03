@@ -19,11 +19,15 @@ export class GroupSettings {
     constructor(private readonly settings: Gio.Settings) {}
 
     read(): AppGroup[] {
+        return this.#validate(this.#readStored());
+    }
+
+    #validate(stored: readonly StoredGroup[]): AppGroup[] {
         const groups: AppGroup[] = [];
         const groupIds = new Set<string>();
         const assignedApps = new Set<string>();
 
-        for (const [id, storedName, storedApps] of this.#readStored()) {
+        for (const [id, storedName, storedApps] of stored) {
             const name = storedName.trim();
             const appIds = uniqueAppIds(storedApps);
             if (!id.trim() || !name || appIds.length < 2 || groupIds.has(id) ||
@@ -60,6 +64,35 @@ export class GroupSettings {
         const groups = this.#readStored();
         const remaining = groups.filter(group => group[0] !== id);
         return remaining.length !== groups.length && this.#write(remaining);
+    }
+
+    canAppend(groupId: string, appId: string): boolean {
+        return this.#appendIndex(this.#readStored(), groupId, appId) !== -1;
+    }
+
+    append(groupId: string, appId: string): boolean {
+        const stored = this.#readStored();
+        const index = this.#appendIndex(stored, groupId, appId);
+        if (index === -1)
+            return false;
+
+        const [id, name, members] = stored[index];
+        stored[index] = [id, name, [...members, appId]];
+        return this.#write(stored);
+    }
+
+    #appendIndex(stored: readonly StoredGroup[], groupId: string, appId: string): number {
+        if (!appId.trim() || !this.settings.is_writable(GROUPS_KEY))
+            return -1;
+
+        const groups = this.#validate(stored);
+        if (!groups.some(group => group.id === groupId) ||
+            stored.some(group => group[2].includes(appId)))
+            return -1;
+
+        // The selected row must identify exactly one saved group.
+        const index = stored.findIndex(group => group[0] === groupId);
+        return stored.findIndex((group, position) => position > index && group[0] === groupId) === -1 ? index : -1;
     }
 
     connectChanged(callback: () => void): number {
