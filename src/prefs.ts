@@ -68,12 +68,36 @@ export default class DockFoldPreferences extends ExtensionPreferences {
                             window.add_toast(new Adw.Toast({ title: 'Could not rename the group' }));
                     });
                 });
+                const removeApp = new Gtk.Button({ label: 'Remove App…', valign: Gtk.Align.CENTER });
+                removeApp.connect('clicked', () => {
+                    const appNames = group.appIds.map(id => GioUnix.DesktopAppInfo.new(id)?.get_name() ?? id);
+                    const selection = new Gtk.DropDown({
+                        model: new Gtk.StringList({ strings: appNames }),
+                    });
+                    const dialog = new Adw.AlertDialog({
+                        heading: `Remove an app from ${group.name}`,
+                        body: 'The app stays pinned and appears separately. If only one member remains, the group will dissolve.',
+                        extra_child: selection,
+                        default_response: 'remove',
+                    });
+                    dialog.add_response('cancel', 'Cancel');
+                    dialog.add_response('remove', 'Remove App');
+                    dialog.set_response_appearance('remove', Adw.ResponseAppearance.DESTRUCTIVE);
+                    void dialog.choose(window, null).then(response => {
+                        if (response !== 'remove')
+                            return;
+                        const appId = group.appIds[selection.selected];
+                        if (!appId || !settings.removeMember(group.id, appId))
+                            window.add_toast(new Adw.Toast({ title: 'Could not remove the app from its group' }));
+                    });
+                });
                 const ungroup = new Gtk.Button({ label: 'Ungroup', valign: Gtk.Align.CENTER });
                 ungroup.connect('clicked', () => {
                     if (!settings.remove(group.id))
                         window.add_toast(new Adw.Toast({ title: 'Could not remove the group' }));
                 });
                 row.add_suffix(rename);
+                row.add_suffix(removeApp);
                 row.add_suffix(ungroup);
                 saved.add(row);
                 savedRows.push(row);
