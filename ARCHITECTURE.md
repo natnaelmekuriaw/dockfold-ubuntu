@@ -48,9 +48,8 @@ drag cue.
   validation and persistence in a DockFold GSettings schema.
 - **Group icon and popup** use GNOME Shell UI components for the preview,
   launching and activating apps, and popup positioning.
-- **Interactions** handle group management and drag-and-drop. DockFold can use
-  a context menu for the MVP if it cannot distinguish dropping onto an app from
-  normal dock reordering on the supported version.
+- **Interactions** handle group management and drag-and-drop. The group popup
+  exposes rename, member reordering, individual removal, and ungroup actions.
 
 The first integration test should insert one temporary slot, verify it survives
 a dock refresh, and remove it on disable. Only after that should the adapter
